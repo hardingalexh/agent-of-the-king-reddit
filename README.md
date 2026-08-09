@@ -26,6 +26,18 @@ Current behavior:
 * Recommendation highlighting for strong shared 4-hour windows.
 * User lock controls in the heatmap so selected users can be treated as mandatory for recommendations.
 
+### Kingsheets web app
+The web app also includes a browser-based character sheet workflow for KingSheets / World of Darkness Mortals.
+
+Current behavior:
+* Character sheet dashboard at `/king-sheets`.
+* Guided character creation wizard at `/king-sheets/wizard`.
+* Wizard flow for concept, Virtue/Vice, attribute priorities, skill priorities, merits, flaws, exception stats, derived stats, review, and final export details.
+* Save-and-edit flow for existing character sheets.
+* PDF export from both the guided wizard and saved sheets.
+* User-scoped sheet storage, currently capped at 10 saved sheets per user.
+* Player name in the wizard is prefilled from the availability profile when a matching `user_id` is present.
+
 ## Slash Commands
 
 This is the full current slash-command surface in the bot.
@@ -72,6 +84,32 @@ The availability app currently exposes these routes:
 
 * `/heatmap`
     Renders the read-only heatmap page using persisted data and real users with saved availability.
+
+Kingsheets routes:
+
+* `/king-sheets`
+    Renders the character sheet dashboard for a user. A `user_id` query parameter loads that user's saved sheets.
+
+* `/king-sheets/wizard`
+    Renders the guided World of Darkness Mortals character builder.
+
+* `/king-sheets/<sheet_id>/edit`
+    Opens a saved character sheet in the browser editor.
+
+* `POST /king-sheets`
+    Saves a character sheet submission from the dashboard or editor.
+
+* `POST /king-sheets/pdf`
+    Builds and returns a PDF directly from a JSON character payload without saving it.
+
+* `POST /king-sheets/save-and-pdf?user_id=<user_id>`
+    Saves a guided-wizard result for a specific user, then returns the generated PDF.
+
+* `/king-sheets/<sheet_id>/pdf`
+    Rebuilds and downloads a PDF for a saved sheet.
+
+* `POST /king-sheets/delete`
+    Deletes a saved character sheet for a user.
 
 ## Tech Stack
 
@@ -122,6 +160,14 @@ If using a local `.env` file:
 ### Run the availability web app
 `uvicorn app:app --host 127.0.0.1 --port 8000`
 
+This serves both the availability pages and the Kingsheets pages.
+
+Useful local URLs:
+* `http://127.0.0.1:8000/`
+* `http://127.0.0.1:8000/heatmap`
+* `http://127.0.0.1:8000/king-sheets?user_id=test-user`
+* `http://127.0.0.1:8000/king-sheets/wizard?user_id=test-user`
+
 ### Run tests
 `pytest -q`
 
@@ -144,6 +190,29 @@ Availability is stored in `availability.sqlite` in a single `availability` table
 Each saved slot is a recurring weekly slot such as:
 * `Monday:19:00`
 * `Wednesday:20:30`
+
+Kingsheets data is also stored in SQLite through the character sheet store. Saved sheets include the user owner, system name, display title, character name, timestamps, and the JSON body used to rebuild the sheet editor and PDF output.
+
+## Maintenance Watchlist
+
+These files are currently the biggest maintenance hotspots and are worth keeping an eye on as features grow:
+
+* `agent-of-the-king.py`
+    Largest single Python file in the repo and a likely candidate for future extraction if bot behavior grows further.
+
+* `KingSheets/templates/king_sheets.html`
+    Large dashboard template with a lot of rendering responsibility.
+
+* `static/kingsheets/wizard.css`
+    Largest Kingsheets stylesheet and the easiest place for wizard-specific layout drift to accumulate.
+
+* `availability_service.py`
+    Core availability logic file with enough breadth that new rules should be added carefully.
+
+* `static/app.js`
+    Main non-wizard frontend logic file and a likely future split point if more browser behavior is added.
+
+The newer wizard modules are in a better range now, but `KingSheets/wizard/steps/catalog.js`, `KingSheets/wizard/logic.js`, and `KingSheets/web.py` are the next places to watch if Kingsheets continues to expand.
 
 ## Docker
 

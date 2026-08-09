@@ -1,0 +1,428 @@
+body {
+  padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 3rem;
+}
+
+.page-shell {
+  gap: 1rem;
+}
+
+.toolbar-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.identity-card {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.identity-value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.toolbar-card .status {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.icon-button {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  background: rgba(59, 130, 246, 0.14);
+  color: #e2e8f0;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.icon-button:hover,
+.icon-button:focus-visible,
+.dot-step-button:hover,
+.dot-step-button:focus-visible,
+.guided-actions button:hover,
+.guided-actions button:focus-visible {
+  background: rgba(59, 130, 246, 0.2);
+  color: #f8fafc;
+  border-color: rgba(96, 165, 250, 0.85);
+  outline: none;
+  transform: none;
+}
+
+.kingsheets-form,
+.kingsheets-stack,
+.edit-shell,
+.edit-form,
+.merits-picker,
+.merit-picker-row,
+.trait-stack,
+.guided-stepper {
+  display: grid;
+}
+
+.kingsheets-stack {
+  gap: 0.85rem;
+}
+
+.kingsheets-stack h2,
+.kingsheets-mobile-card h3,
+.section-title-reset,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+.kingsheets-form {
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.kingsheets-form .field,
+.guided-panel .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.kingsheets-form label,
+.guided-panel .field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+}
+
+.kingsheets-form input,
+.kingsheets-form textarea,
+.kingsheets-form select,
+.guided-panel .field input,
+.guided-panel .field textarea,
+input,
+textarea,
+select,
+.merit-picker-select,
+.guided-merit-actions select,
+.custom-select-trigger {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+}
+
+.guided-panel .field input,
+.guided-panel .field textarea {
+  border-radius: 0.8rem;
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.7);
+  padding: 0.8rem 0.9rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.guided-panel .field input::placeholder,
+.guided-panel .field textarea::placeholder {
+  color: #94a3b8;
+}
+
+.guided-panel .field input:focus,
+.guided-panel .field textarea:focus {
+  outline: none;
+  border-color: rgba(96, 165, 250, 0.7);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.kingsheets-form textarea {
+  min-height: 180px;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.kingsheets-inline,
+.kingsheets-actions,
+.toolbar-actions,
+.actions,
+.guided-actions,
+.guided-row-controls,
+.kingsheets-mobile-actions,
+.guided-merit-actions,
+.guided-inline-controls,
+.dot-field,
+.merit-picker-summary,
+.meta,
+.guided-merit-header,
+.guided-selected-merit-top {
+  display: flex;
+  align-items: center;
+}
+
+.kingsheets-inline {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.kingsheets-table,
+.guided-merits-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kingsheets-table {
+  color: #e2e8f0;
+}
+
+.kingsheets-table th,
+.kingsheets-table td,
+.guided-merits-table th,
+.guided-merits-table td {
+  text-align: left;
+}
+
+.kingsheets-table th,
+.kingsheets-table td {
+  padding: 0.8rem 0.75rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.kingsheets-table th {
+  color: #93c5fd;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kingsheets-mobile-list {
+  display: none;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.kingsheets-mobile-card,
+.guided-merit-card,
+.trait-card {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0.95rem;
+  padding: 0.9rem;
+  background: rgba(2, 6, 23, 0.42);
+}
+
+.trait-card {
+  border-color: rgba(148, 163, 184, 0.24);
+  border-radius: 10px;
+  padding: 0.7rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.kingsheets-mobile-card-header,
+.toolbar-card,
+.meta,
+.guided-merit-header,
+.guided-selected-merit-top,
+.merit-picker-summary {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kingsheets-mobile-card-header {
+  align-items: flex-start;
+}
+
+.kingsheets-mobile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.kingsheets-action-menu {
+  position: relative;
+}
+
+.kingsheets-action-menu.is-open .kingsheets-action-menu-panel {
+  display: flex;
+}
+
+.kingsheets-action-menu-panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 8.4rem;
+  padding: 0.4rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.98);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.35);
+  z-index: 20;
+}
+
+.kingsheets-action-menu-panel .kingsheets-link,
+.kingsheets-action-menu-panel button {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.9rem;
+  min-height: 2.1rem;
+}
+
+.kingsheets-link,
+.button,
+.secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  background: rgba(59, 130, 246, 0.14);
+  color: #e2e8f0;
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+
+.button,
+.secondary-link {
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.8);
+  font: inherit;
+}
+
+.button.primary {
+  background: rgba(14, 116, 144, 0.9);
+}
+
+.kingsheets-link.secondary,
+.guided-actions .secondary {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.kingsheets-preview,
+.guided-panel,
+.sheet-section,
+.guided-merits-panel,
+.card {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.kingsheets-preview {
+  min-height: 220px;
+  border-radius: 0.95rem;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.4);
+  color: #cbd5e1;
+}
+
+#pdf-preview-container {
+  display: none;
+  margin-top: 0.5rem;
+}
+
+#pdf-preview-container.is-visible {
+  display: block;
+}
+
+#pdf-preview-canvas,
+iframe {
+  width: 100%;
+  background: #fff;
+}
+
+#pdf-preview-canvas {
+  display: block;
+  height: auto;
+  max-height: 420px;
+  border-radius: 0.7rem;
+}
+
+#pdf-preview-status {
+  margin-top: 0.6rem;
+  color: #cbd5e1;
+  font-size: 0.85rem;
+}
+
+iframe {
+  min-height: 420px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0.95rem;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.62);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  z-index: 20;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal {
+  width: min(560px, 100%);
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.4);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.close-button {
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #f8fafc;
+  box-shadow: none;
+}
+
+#guided-wizard-modal .modal {
+  width: min(1180px, 98vw);
+  max-height: calc(100vh - 2.5rem);
+  overflow: auto;
+}

@@ -1,0 +1,113 @@
+@media (max-width: 900px) {
+  .grid-3,
+  .grid-2,
+  .character-grid,
+  .trait-grid,
+  .other-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .kingsheets-grid,
+  .guided-wizard-grid,
+  .guided-merits-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .guided-merits-table th:nth-child(2),
+  .guided-merits-table th:nth-child(3),
+  .guided-merits-table td:nth-child(2),
+  .guided-merits-table td:nth-child(3) {
+    display: none;
+  }
+
+  .guided-merits-table th,
+  .guided-merits-table td {
+    padding: 0.35rem 0.3rem;
+  }
+
+  .guided-merits-table td:last-child,
+  .guided-merits-table th:last-child {
+    width: auto;
+  }
+
+  .guided-merit-current,
+  .guided-merit-name-desktop {
+    display: none;
+  }
+
+  .guided-merit-mobile-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border: 0;
+    background: transparent;
+    color: #e2e8f0;
+    text-align: left;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+    font-weight: 700;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .guided-merit-mobile-toggle:hover,
+  .guided-merit-mobile-toggle:focus-visible,
+  .guided-merit-mobile-toggle:active {
+    box-shadow: none;
+    text-shadow: none;
+    outline: none;
+  }
+
+  .guided-merit-mobile-extra.is-open {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 1rem 0.9rem 2rem;
+  }
+
+  .toolbar-card {
+    align-items: flex-start;
+  }
+
+  .kingsheets-table {
+    display: none;
+  }
+
+  .kingsheets-mobile-list {
+    display: flex;
+  }
+
+  .guided-help-toggle {
+    display: none;
+  }
+
+  .guided-row {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    align-items: start;
+    gap: 0.35rem;
+  }
+
+  .guided-row-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    width: 100%;
+  }
+
+  .guided-row-controls {
+    width: 100%;
+    justify-self: start;
+  }
+}
