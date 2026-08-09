@@ -23,7 +23,7 @@
       <section class="toolbar-card">
         <div class="identity-card">
           <span class="identity-label">Your Character Sheets</span>
-          <span class="identity-value">{{ user_id or 'Unknown user' }}</span>
+          <span class="identity-value">{{ display_name or user_id or 'Unknown user' }}</span>
         </div>
         <div class="status">{{ saved_count }} saved / {{ sheet_limit }}</div>
         <div class="toolbar-actions">

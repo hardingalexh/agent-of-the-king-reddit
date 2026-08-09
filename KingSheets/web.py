@@ -172,14 +172,20 @@ def create_kingsheets_router(
 
     @router.get("/king-sheets", response_class=HTMLResponse)
     async def king_sheets_page(request: Request, user_id: str | None = None, edit_system: str | None = None) -> HTMLResponse:
+        cleaned_user_id = str(user_id or "").strip()
         sheets = []
         selected_sheet = None
-        if user_id:
-            sheets = character_sheet_store.list_character_sheets(owner_id=user_id)
+        if cleaned_user_id:
+            sheets = character_sheet_store.list_character_sheets(owner_id=cleaned_user_id)
             if edit_system:
-                selected_sheet = character_sheet_store.load_character_sheet(owner_id=user_id, system_name=edit_system)
+                selected_sheet = character_sheet_store.load_character_sheet(owner_id=cleaned_user_id, system_name=edit_system)
             elif sheets:
                 selected_sheet = sheets[0]
+
+        display_name = ""
+        if cleaned_user_id:
+            profile_names = availability_store.get_user_profile_names([cleaned_user_id])
+            display_name = str(profile_names.get(cleaned_user_id) or cleaned_user_id).strip()
 
         template = template_env.get_template("king_sheets.html")
         sheet_limit = 10
@@ -189,7 +195,8 @@ def create_kingsheets_router(
             sheet["updated_display"] = format_timestamp(sheet.get("updated_at"))
         create_disabled = saved_count >= sheet_limit
         html = template.render(
-            user_id=user_id or "",
+            user_id=cleaned_user_id,
+            display_name=display_name,
             sheets=sheets,
             sheet=selected_sheet,
             template_path=blank_template_path,

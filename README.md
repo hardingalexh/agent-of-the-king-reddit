@@ -14,6 +14,10 @@ Message-driven features:
 * ArkhamDB deck and decklist link expansion into Discord embeds.
 * Large responses can be moved into a thread automatically.
 
+Slash-command highlights:
+* `/hi` includes quick-launch buttons for availability, heatmap, and Archive of the King.
+* `/archive` opens the KingSheets dashboard with the invoking Discord user's `user_id` prefilled.
+
 ### Availability web app
 The web app is served by FastAPI and stores recurring weekly availability in SQLite.
 
@@ -36,6 +40,7 @@ Current behavior:
 * Save-and-edit flow for existing character sheets.
 * PDF export from both the guided wizard and saved sheets.
 * User-scoped sheet storage, currently capped at 10 saved sheets per user.
+* Dashboard identity display prefers Discord profile names from `discord_user_profiles` and falls back to `user_id` if no profile row exists.
 * Player name in the wizard is prefilled from the availability profile when a matching `user_id` is present.
 
 ## Slash Commands
@@ -48,8 +53,11 @@ This is the full current slash-command surface in the bot.
 * `/heatmap`
     Opens the shared availability heatmap page in a button link.
 
+* `/archive`
+    Opens the Archive of the King dashboard in a button link for the invoking Discord user.
+
 * `/hi`
-    Sends a short introduction describing the bot's ArkhamDB and availability capabilities.
+    Sends a short introduction describing the bot's ArkhamDB, availability, and Archive of the King capabilities, and includes quick-launch buttons for availability, heatmap, and Archive of the King.
 
 * `/sync_commands`
     Forces a Discord slash-command sync. Useful when command definitions have changed and need to be refreshed in Discord.
@@ -65,6 +73,9 @@ This is the full current slash-command surface in the bot.
 
 * `/admin list_games`
     Server-admin only. Lists active games.
+
+* `/admin refresh_profiles`
+    Server-admin only. Refreshes `discord_user_profiles` from members of active game roles.
 
 ## HTTP Routes
 
@@ -147,6 +158,8 @@ The bot reads:
 * `AVAILABILITY_WEB_URL` optional, defaults to `http://127.0.0.1:8000/`
 * `AVAILABILITY_EDITOR_WEB_URL` optional, defaults to `AVAILABILITY_WEB_URL` and is used by `/availability` editor links
 * `ALLOWED_CHANNEL_IDS` optional, comma-separated allowlist
+
+`AVAILABILITY_WEB_URL` is used for `/heatmap` and `/archive` link buttons, and by `/hi` for heatmap/archive quick-launch buttons.
 
 If using a local `.env` file:
 

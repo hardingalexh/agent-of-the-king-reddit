@@ -171,6 +171,18 @@ def test_king_sheets_dashboard_lists_saved_sheets_for_the_current_user():
     assert f'/king-sheets/{saved_sheet["id"]}/edit?user_id=sheet-owner' in body
 
 
+def test_king_sheets_dashboard_uses_profile_display_name_for_identity_card():
+    client = TestClient(app.app)
+    owner_id = "123456789012345678"
+    app.store.upsert_user_profile(owner_id, "ArchiveTester", source="test")
+
+    response = client.get("/king-sheets", params={"user_id": owner_id})
+
+    assert response.status_code == 200
+    body = response.text
+    assert "ArchiveTester" in body
+
+
 def test_king_sheets_dashboard_renders_mobile_sheet_cards_with_action_menu():
     client = TestClient(app.app)
     app.character_sheet_store.upsert_character_sheet(

@@ -1406,21 +1406,45 @@ async def heatmap_cmd(interaction: discord.Interaction):
         ephemeral=True,
     )
 
+
+@TREE.command(name="archive", description="Open your Archive of the King dashboard")
+async def archive_cmd(interaction: discord.Interaction):
+    discord_user_id = str(interaction.user.id)
+    display_name = interaction.user.display_name
+    STORE.upsert_user_profile(discord_user_id, str(display_name or discord_user_id), source="archive_command")
+
+    base_url = AVAILABILITY_WEB_URL.rstrip("/")
+    archive_url = f"{base_url}/king-sheets?user_id={discord_user_id}"
+
+    view = discord.ui.View()
+    view.add_item(discord.ui.Button(label="Open Archive of the King", url=archive_url))
+    await interaction.response.send_message(
+        "Open your Archive of the King dashboard:",
+        view=view,
+        ephemeral=True,
+    )
+
 @TREE.command(name="hi", description="Introduce the bot")
 async def hi_cmd(interaction: discord.Interaction):
+    discord_user_id = str(interaction.user.id)
+    display_name = interaction.user.display_name
+    STORE.upsert_user_profile(discord_user_id, str(display_name or discord_user_id), source="hi_command")
     help_text = (
         "Agent of the King - Arkham LCG helper\n\n"
         "USAGE\n"
         "  /hi\n"
         "  /availability\n"
         "  /heatmap\n"
+        "  /archive\n"
         "  /reload_cards\n"
         "  /sync_commands\n\n"
         "DESCRIPTION\n"
-        "  Discord bot for Arkham Horror LCG card/deck lookup and weekly availability planning.\n\n"
+        "  Discord bot for Arkham Horror LCG card/deck lookup, weekly availability planning,\n"
+        "  and Archive of the King character sheets.\n\n"
         "COMMANDS\n"
         "  /availability      Open your personal weekly availability editor link.\n"
         "  /heatmap           Open the shared weekly heatmap view.\n"
+        "  /archive           Open your Archive of the King dashboard.\n"
         "  /reload_cards      Refresh ArkhamDB card cache.\n"
         "  /sync_commands     Force slash-command sync with Discord.\n"
         "  /admin add_game    Admin only: add or reactivate a game.\n"
@@ -1438,9 +1462,21 @@ async def hi_cmd(interaction: discord.Interaction):
         "  [[.41 Derringer (0)]]\n"
         "  [[Shrivelling (u)]]\n"
         "  /availability\n"
-        "  /heatmap"
+        "  /heatmap\n"
+        "  /archive"
     )
-    await interaction.response.send_message(f"```\n{help_text}\n```", ephemeral=True)
+    base_url = AVAILABILITY_WEB_URL.rstrip("/")
+    editor_base_url = AVAILABILITY_EDITOR_WEB_URL.rstrip("/")
+    availability_url = f"{editor_base_url}/availability/{discord_user_id}?display_name={quote(display_name)}"
+    heatmap_url = f"{base_url}/heatmap"
+    archive_url = f"{base_url}/king-sheets?user_id={discord_user_id}"
+
+    view = discord.ui.View()
+    view.add_item(discord.ui.Button(label="Open Availability Editor", url=availability_url))
+    view.add_item(discord.ui.Button(label="Open Heatmap", url=heatmap_url))
+    view.add_item(discord.ui.Button(label="Open Archive of the King", url=archive_url))
+
+    await interaction.response.send_message(f"```\n{help_text}\n```", view=view, ephemeral=True)
 
 
 @TREE.command(name="sync_commands", description="Force a slash-command sync with Discord")
