@@ -1,14 +1,136 @@
 from pathlib import Path
 import asyncio
+import json
+import io
 
 from fastapi.testclient import TestClient
+from pypdf import PdfReader
 
 import app
 from availability_service import build_slot_id
 
 
+def _sample_wod_payload(name: str = "Test Character") -> dict:
+    return {
+        "sheet_type": "NWoD 1-Page Character Sheet",
+        "system": "World of Darkness",
+        "setting": "Mortals",
+        "character_details": {
+            "name": name,
+            "player": "Tester",
+            "age": "30",
+            "concept": "Haunted detective",
+            "virtue": "Justice",
+            "vice": "Wrath",
+            "chronicle": "Test Chronicle",
+            "faction": "None",
+            "group_name": "",
+        },
+        "attributes": {
+            "mental": {"intelligence": 3, "wits": 2, "resolve": 4},
+            "physical": {"strength": 2, "dexterity": 3, "stamina": 4},
+            "social": {"presence": 1, "manipulation": 2, "composure": 3},
+        },
+        "skills": {
+            "mental": {"academics": 1, "computer": 0, "crafts": 0, "investigation": 3, "medicine": 0, "occult": 2, "politics": 0, "science": 1},
+            "physical": {"athletics": 2, "brawl": 1, "drive": 0, "firearms": 0, "larceny": 0, "stealth": 1, "survival": 0, "weaponry": 0},
+            "social": {"animal_ken": 0, "empathy": 1, "expression": 0, "intimidation": 2, "persuasion": 1, "socialize": 0, "streetwise": 0, "subterfuge": 0},
+        },
+        "other_details": {
+            "merits": [{"name": "Fast Reflexes", "rating": 2}],
+            "flaws": [{"name": "Nightmares", "category": "Mental", "description": "Sleep is unreliable.", "source": "Custom", "is_custom": True}],
+            "health": 0,
+            "willpower": 0,
+            "size": 5,
+            "speed": 0,
+            "defense": 0,
+            "armor": "",
+            "initiative_mod": 0,
+            "experience": "0",
+            "morality": 7,
+            "weapons": ["Knife"],
+            "equipment": ["Notebook"],
+        },
+        "rules_reference": {
+            "starting_morality": "7",
+        },
+    }
+
+
+def _build_upload_pdf_bytes(name: str = "Uploaded Character") -> bytes:
+    pdf_bytes, _ = app.build_character_sheet_pdf(_sample_wod_payload(name=name))
+    return pdf_bytes
+
+
 def test_format_timestamp_converts_naive_utc_values_to_eastern_time():
     assert app.format_timestamp("2026-08-08 06:18:00") == "08/08/2026 02:18 AM"
+
+
+def test_edit_page_exposes_trait_descriptions_for_hover_tooltips():
+    client = TestClient(app.app)
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id="hover-owner",
+        system_name="World of Darkness Mortals",
+        title="Hover Sheet",
+        character_name="Alice",
+        body_html=json.dumps(_sample_wod_payload(name="Alice")),
+    )
+
+    sheet = app.character_sheet_store.load_character_sheet("hover-owner", "World of Darkness Mortals")
+    assert sheet is not None
+
+    response = client.get(f"/king-sheets/{sheet['id']}/edit", params={"user_id": "hover-owner"})
+
+    assert response.status_code == 200
+    body = response.text
+    assert "window.traitDescriptions" in body
+    assert '"attributes.mental.intelligence": "Reasoning, memory, and how well you process or piece together abstract information."' in body
+    assert '"skills.mental.academics": "Formal education, humanities, history, and liberal arts."' in body
+
+
+def test_edit_page_renders_virtue_and_vice_dropdowns_with_descriptions():
+    client = TestClient(app.app)
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id="virtue-owner",
+        system_name="World of Darkness Mortals",
+        title="Virtue Sheet",
+        character_name="Alice",
+        body_html=json.dumps(_sample_wod_payload(name="Alice")),
+    )
+
+    sheet = app.character_sheet_store.load_character_sheet("virtue-owner", "World of Darkness Mortals")
+    assert sheet is not None
+
+    response = client.get(f"/king-sheets/{sheet['id']}/edit", params={"user_id": "virtue-owner"})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'data-path="character_details.virtue"' in body
+    assert 'data-path="character_details.vice"' in body
+    assert 'Pride' in body
+    assert 'Faith' in body
+
+
+def test_edit_page_renders_dynamic_merits_picker():
+    client = TestClient(app.app)
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id="merits-owner",
+        system_name="World of Darkness Mortals",
+        title="Merit Sheet",
+        character_name="Alice",
+        body_html=json.dumps(_sample_wod_payload(name="Alice")),
+    )
+
+    sheet = app.character_sheet_store.load_character_sheet("merits-owner", "World of Darkness Mortals")
+    assert sheet is not None
+
+    response = client.get(f"/king-sheets/{sheet['id']}/edit", params={"user_id": "merits-owner"})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'id="merits-picker"' in body
+    assert 'data-merit-select="true"' in body
+    assert 'Select a merit' in body
 
 
 def test_home_page_uses_query_params_and_marks_user_readonly():
@@ -44,20 +166,42 @@ def test_king_sheets_dashboard_lists_saved_sheets_for_the_current_user():
     assert '/king-sheets/guided' not in body
     assert "World of Darkness Mortals" in body
 
+    saved_sheet = app.character_sheet_store.load_character_sheet("sheet-owner", "World of Darkness Mortals")
+    assert saved_sheet is not None
+    assert f'/king-sheets/{saved_sheet["id"]}/edit?user_id=sheet-owner' in body
 
-def test_king_sheets_dashboard_renders_download_modal_for_available_systems():
+
+def test_king_sheets_dashboard_renders_mobile_sheet_cards_with_action_menu():
+    client = TestClient(app.app)
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id="mobile-sheet-owner",
+        system_name="World of Darkness Mortals",
+        title="Mobile Sheet",
+        body_html="<p>Notes here</p>",
+    )
+
+    response = client.get("/king-sheets", params={"user_id": "mobile-sheet-owner"})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'class="kingsheets-mobile-list"' in body
+    assert 'class="kingsheets-mobile-actions"' in body
+    assert 'Open sheet actions' in body
+
+
+def test_king_sheets_dashboard_renders_create_modal_with_blank_sheet_download_action():
     client = TestClient(app.app)
 
     response = client.get("/king-sheets", params={"user_id": "sheet-owner"})
 
     assert response.status_code == 200
     body = response.text
-    assert "Download an editable pdf of an available system" in body
-    assert 'id="modal_download_system"' in body
+    assert "Upload a new Character Sheet." in body
+    assert "Download blank sheet" in body
     assert "World of Darkness Mortals" in body
 
 
-def test_uploading_a_pdf_persists_the_file_and_renders_a_download_link():
+def test_uploading_a_pdf_imports_json_and_renders_an_on_demand_download_link():
     client = TestClient(app.app)
 
     response = client.post(
@@ -69,22 +213,24 @@ def test_uploading_a_pdf_persists_the_file_and_renders_a_download_link():
             "character_name": "Alice",
             "body_html": "<p>Uploaded</p>",
         },
-        files={"pdf_file": ("uploaded-sheet.pdf", b"%PDF-1.4\n", "application/pdf")},
+        files={"pdf_file": ("uploaded-sheet.pdf", _build_upload_pdf_bytes(name="Alice"), "application/pdf")},
         follow_redirects=False,
     )
 
     assert response.status_code == 303
     sheet = app.character_sheet_store.load_character_sheet("upload-owner", "World of Darkness Mortals")
     assert sheet is not None
-    assert sheet["pdf_filename"] == "uploaded-sheet.pdf"
-    assert sheet["pdf_path"] is not None
+    assert sheet["pdf_filename"] is None
+    assert sheet["pdf_path"] is None
+    parsed_payload = json.loads(sheet["body_html"])
+    assert parsed_payload["character_details"]["name"] == "Alice"
 
     dashboard_response = client.get("/king-sheets", params={"user_id": "upload-owner"})
     assert dashboard_response.status_code == 200
-    assert "/uploads/upload-owner_uploaded-sheet.pdf" in dashboard_response.text
+    assert f'/king-sheets/{sheet["id"]}/pdf?user_id=upload-owner' in dashboard_response.text
 
 
-def test_uploading_a_pdf_with_spaces_in_the_filename_renders_a_url_safe_download_link():
+def test_uploading_a_pdf_with_spaces_in_the_filename_still_imports_sheet_json():
     client = TestClient(app.app)
 
     response = client.post(
@@ -95,15 +241,15 @@ def test_uploading_a_pdf_with_spaces_in_the_filename_renders_a_url_safe_download
             "character_name": "Alice",
             "body_html": "<p>Uploaded</p>",
         },
-        files={"pdf_file": ("Bobby Drop.pdf", b"%PDF-1.4\n", "application/pdf")},
+        files={"pdf_file": ("Bobby Drop.pdf", _build_upload_pdf_bytes(name="Bobby"), "application/pdf")},
         follow_redirects=False,
     )
 
     assert response.status_code == 303
-
-    dashboard_response = client.get("/king-sheets", params={"user_id": "space-name-owner"})
-    assert dashboard_response.status_code == 200
-    assert "%20" in dashboard_response.text
+    sheet = app.character_sheet_store.load_character_sheet("space-name-owner", "World of Darkness Mortals")
+    assert sheet is not None
+    parsed_payload = json.loads(sheet["body_html"])
+    assert parsed_payload["character_details"]["name"] == "Bobby"
 
 
 def test_modal_upload_submission_returns_json_redirect_for_ajax_style_requests():
@@ -119,7 +265,7 @@ def test_modal_upload_submission_returns_json_redirect_for_ajax_style_requests()
             "body_html": "",
             "submitted_via_ajax": "true",
         },
-        files={"pdf_file": ("modal-upload.pdf", b"%PDF-1.4\n", "application/pdf")},
+        files={"pdf_file": ("modal-upload.pdf", _build_upload_pdf_bytes(name="Modal Upload"), "application/pdf")},
         headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
         follow_redirects=False,
     )
@@ -130,7 +276,7 @@ def test_modal_upload_submission_returns_json_redirect_for_ajax_style_requests()
     assert payload["redirect_url"].endswith("/king-sheets?user_id=modal-ajax-owner")
 
 
-def test_uploading_a_new_pdf_replaces_the_existing_stored_pdf_for_a_sheet():
+def test_uploading_a_new_pdf_replaces_existing_sheet_data_with_imported_json():
     client = TestClient(app.app)
     app.character_sheet_store.upsert_character_sheet(
         owner_id="replace-pdf-owner",
@@ -152,15 +298,17 @@ def test_uploading_a_new_pdf_replaces_the_existing_stored_pdf_for_a_sheet():
             "character_name": "Alice",
             "body_html": "<p>Updated</p>",
         },
-        files={"pdf_file": ("replacement.pdf", b"new-pdf", "application/pdf")},
+        files={"pdf_file": ("replacement.pdf", _build_upload_pdf_bytes(name="Replaced Name"), "application/pdf")},
         follow_redirects=False,
     )
 
     assert response.status_code == 303
     sheet = app.character_sheet_store.load_character_sheet("replace-pdf-owner", "World of Darkness Mortals")
     assert sheet is not None
-    assert sheet["pdf_filename"] == "replacement.pdf"
-    assert sheet["pdf_path"] == str(app.UPLOADS_DIR / "replace-pdf-owner_replacement.pdf")
+    assert sheet["pdf_filename"] is None
+    assert sheet["pdf_path"] is None
+    parsed_payload = json.loads(sheet["body_html"])
+    assert parsed_payload["character_details"]["name"] == "Replaced Name"
     assert not original_path.exists()
 
 
@@ -184,15 +332,16 @@ def test_uploading_a_new_pdf_preserves_existing_character_and_notes_when_blank_v
             "character_name": "",
             "body_html": "",
         },
-        files={"pdf_file": ("replacement.pdf", b"new-pdf", "application/pdf")},
+        files={"pdf_file": ("replacement.pdf", _build_upload_pdf_bytes(name=""), "application/pdf")},
         follow_redirects=False,
     )
 
     assert response.status_code == 303
     sheet = app.character_sheet_store.load_character_sheet("blank-values-owner", "World of Darkness Mortals")
     assert sheet is not None
-    assert sheet["character_name"] == "Alice"
-    assert sheet["body_html"] == "<p>Original notes</p>"
+    assert sheet["character_name"] == ""
+    parsed_payload = json.loads(sheet["body_html"])
+    assert parsed_payload["character_details"]["name"] == ""
 
 
 def test_creating_multiple_sheets_for_the_same_system_keeps_them_separate():
@@ -208,7 +357,7 @@ def test_creating_multiple_sheets_for_the_same_system_keeps_them_separate():
     finally:
         conn.close()
 
-    for character_name, body_html in [("Alice", "<p>First</p>"), ("Bob", "<p>Second</p>")]:
+    for character_name, body_html in [("Alice", ""), ("Bob", "")]:
         response = client.post(
             "/king-sheets",
             data={
@@ -236,7 +385,7 @@ def test_save_king_sheet_persists_a_new_sheet_and_redirects_back_to_dashboard():
             "user_id": "new-sheet-owner",
             "system_name": "World of Darkness Mortals",
             "title": "My New Sheet",
-            "body_html": "<p>Ready to play</p>",
+            "body_html": "",
         },
         follow_redirects=False,
     )
@@ -300,6 +449,262 @@ def test_king_sheets_dashboard_shows_saved_count_and_disables_create_at_ten_shee
     assert 'disabled' in body
     assert 'aria-label="Create a new sheet"' in body
     assert 'fa-solid fa-plus' in body
+
+
+def test_create_sheet_modal_includes_pdf_preview_container_and_pdfjs_assets():
+    client = TestClient(app.app)
+
+    response = client.get("/king-sheets", params={"user_id": "pdf-preview-test-user"})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'id="pdf-preview-container"' in body
+    assert 'id="pdf-preview-canvas"' in body
+    assert 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js' in body
+    assert 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' in body
+    assert 'id="modal_pdf_file"' in body
+
+
+def test_guided_wizard_uses_native_tooltips_for_help_buttons():
+    client = TestClient(app.app)
+
+    response = client.get("/king-sheets/wizard", params={"user_id": "tooltip-wizard-user"})
+
+    assert response.status_code == 200
+    assert 'helpButton.title = helpText;' in response.text
+    assert 'guided-help-popover' not in response.text
+
+
+def test_guided_wizard_includes_pdf_download_button():
+    client = TestClient(app.app)
+
+    response = client.get("/king-sheets/wizard", params={"user_id": "pdf-wizard-user"})
+
+    assert response.status_code == 200
+    assert 'id="guided-export-pdf"' in response.text
+    assert 'id="guided-save-export-pdf"' in response.text
+
+
+def test_pdf_export_endpoint_returns_a_pdf_download():
+    client = TestClient(app.app)
+
+    payload = _sample_wod_payload(name="Test Character")
+
+    response = client.post("/king-sheets/pdf", json=payload)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"].endswith('.pdf"')
+    assert response.content.startswith(b"%PDF")
+    assert b"Test Character" in response.content
+    assert b"Haunted detective" in response.content
+
+
+def test_save_and_pdf_endpoint_persists_json_and_returns_pdf_download():
+    client = TestClient(app.app)
+    owner_id = "guided-save-owner"
+
+    payload = _sample_wod_payload(name="Saved Character")
+
+    response = client.post(f"/king-sheets/save-and-pdf?user_id={owner_id}", json=payload)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"].endswith('.pdf"')
+    assert response.content.startswith(b"%PDF")
+
+    saved_sheets = app.character_sheet_store.list_character_sheets(owner_id)
+    matching = [sheet for sheet in saved_sheets if sheet["character_name"] == "Saved Character" and sheet["system_name"] == "World of Darkness Mortals"]
+    assert matching
+    assert '"name": "Saved Character"' in matching[0]["body_html"]
+
+
+def test_saved_sheet_download_route_generates_pdf_from_persisted_json_payload():
+    client = TestClient(app.app)
+    owner_id = "saved-sheet-download-owner"
+
+    payload = _sample_wod_payload(name="Download Route Character")
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Download Route Character",
+        character_name="Download Route Character",
+        body_html=json.dumps(payload),
+        pdf_path=None,
+        pdf_filename=None,
+    )
+    sheet = app.character_sheet_store.load_character_sheet(owner_id, "World of Darkness Mortals")
+    assert sheet is not None
+
+    response = client.get(f'/king-sheets/{sheet["id"]}/pdf', params={"user_id": owner_id})
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
+    reader = PdfReader(io.BytesIO(response.content))
+    fields = reader.get_fields() or {}
+    assert str(fields["name"].get("/V") or "") == "Download Route Character"
+
+
+def test_saved_sheet_download_route_rejects_legacy_non_json_body():
+    client = TestClient(app.app)
+    owner_id = "legacy-sheet-download-owner"
+
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Legacy Notes",
+        character_name="Legacy Name",
+        body_html="<p>Legacy freeform notes</p>",
+        pdf_path=None,
+        pdf_filename=None,
+    )
+    sheet = app.character_sheet_store.load_character_sheet(owner_id, "World of Darkness Mortals")
+    assert sheet is not None
+
+    response = client.get(f'/king-sheets/{sheet["id"]}/pdf', params={"user_id": owner_id})
+
+    assert response.status_code == 400
+    payload = response.json()
+    assert payload["status"] == "error"
+    assert payload["error"] == "Saved sheet does not contain JSON payload data"
+
+
+def test_edit_page_renders_web_form_prefilled_from_saved_json():
+    client = TestClient(app.app)
+    owner_id = "edit-page-owner"
+    payload = _sample_wod_payload(name="Editable Character")
+
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Editable Character",
+        character_name="Editable Character",
+        body_html=json.dumps(payload),
+        pdf_path=None,
+        pdf_filename=None,
+        create_new=True,
+    )
+    sheet = app.character_sheet_store.list_character_sheets(owner_id)[0]
+
+    response = client.get(f'/king-sheets/{sheet["id"]}/edit', params={"user_id": owner_id})
+
+    assert response.status_code == 200
+    body = response.text
+    assert "Edit Character Sheet" in body
+    assert "Editable Character" in body
+    assert 'data-path="character_details.name"' in body
+
+
+def test_edit_page_renders_dot_controls_for_attributes_and_skills():
+    client = TestClient(app.app)
+    owner_id = "edit-dot-controls-owner"
+    payload = _sample_wod_payload(name="Dot Controls")
+
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Dot Controls",
+        character_name="Dot Controls",
+        body_html=json.dumps(payload),
+        pdf_path=None,
+        pdf_filename=None,
+        create_new=True,
+    )
+    sheet = app.character_sheet_store.list_character_sheets(owner_id)[0]
+
+    response = client.get(f'/king-sheets/{sheet["id"]}/edit', params={"user_id": owner_id})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'data-dot-field="true"' in body
+    assert 'guided-dot-track' in body
+    assert 'data-path="attributes.mental.intelligence"' in body
+
+
+def test_edit_page_renders_expandable_trait_descriptions_for_mobile():
+    client = TestClient(app.app)
+    owner_id = "edit-trait-descriptions-owner"
+    payload = _sample_wod_payload(name="Trait Details")
+
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Trait Details",
+        character_name="Trait Details",
+        body_html=json.dumps(payload),
+        pdf_path=None,
+        pdf_filename=None,
+        create_new=True,
+    )
+    sheet = app.character_sheet_store.list_character_sheets(owner_id)[0]
+
+    response = client.get(f'/king-sheets/{sheet["id"]}/edit', params={"user_id": owner_id})
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'class="trait-details"' in body
+    assert 'Show detail' in body
+
+
+def test_edit_save_updates_existing_row_json_and_character_name():
+    client = TestClient(app.app)
+    owner_id = "edit-save-owner"
+    payload = _sample_wod_payload(name="Original Name")
+
+    app.character_sheet_store.upsert_character_sheet(
+        owner_id=owner_id,
+        system_name="World of Darkness Mortals",
+        title="Original Name",
+        character_name="Original Name",
+        body_html=json.dumps(payload),
+        pdf_path=None,
+        pdf_filename=None,
+        create_new=True,
+    )
+    sheet = app.character_sheet_store.list_character_sheets(owner_id)[0]
+
+    payload["character_details"]["name"] = "Edited Name"
+    payload["attributes"]["mental"]["wits"] = 5
+
+    response = client.post(
+        f'/king-sheets/{sheet["id"]}/edit',
+        params={"user_id": owner_id},
+        json=payload,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "ok"
+
+    updated = app.character_sheet_store.load_character_sheet_by_id(owner_id=owner_id, sheet_id=sheet["id"])
+    assert updated is not None
+    assert updated["character_name"] == "Edited Name"
+    parsed = json.loads(updated["body_html"])
+    assert parsed["character_details"]["name"] == "Edited Name"
+    assert parsed["attributes"]["mental"]["wits"] == 5
+
+
+def test_save_king_sheet_rejects_non_json_body_when_no_pdf_upload_is_provided():
+    client = TestClient(app.app)
+
+    response = client.post(
+        "/king-sheets",
+        data={
+            "user_id": "invalid-body-owner",
+            "system_name": "World of Darkness Mortals",
+            "character_name": "Invalid Body",
+            "body_html": "<p>not json</p>",
+            "submitted_via_ajax": "true",
+        },
+        headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 400
+    payload = response.json()
+    assert payload["status"] == "error"
+    assert payload["error"] == "body_html must be valid JSON when provided"
 
 
 def test_save_availability_endpoint_accepts_user_only_payload():

@@ -296,3 +296,40 @@ class CharacterSheetStore:
             }
         finally:
             connection.close()
+
+    def load_character_sheet_by_id(self, owner_id: str, sheet_id: str | int | None) -> dict[str, Any] | None:
+        cleaned_owner_id = str(owner_id).strip()
+        if not cleaned_owner_id or sheet_id is None:
+            return None
+
+        try:
+            normalized_sheet_id = int(str(sheet_id).strip())
+        except ValueError:
+            return None
+
+        connection = sqlite3.connect(self.db_path)
+        try:
+            row = connection.execute(
+                """
+                SELECT id, owner_id, system_name, title, character_name, body_html, pdf_path, pdf_filename, created_at, updated_at
+                FROM character_sheets
+                WHERE owner_id = ? AND id = ?
+                """,
+                (cleaned_owner_id, normalized_sheet_id),
+            ).fetchone()
+            if not row:
+                return None
+            return {
+                "id": row[0],
+                "owner_id": row[1],
+                "system_name": row[2],
+                "title": row[3],
+                "character_name": row[4],
+                "body_html": row[5] or "",
+                "pdf_path": row[6],
+                "pdf_filename": row[7],
+                "created_at": row[8],
+                "updated_at": row[9],
+            }
+        finally:
+            connection.close()

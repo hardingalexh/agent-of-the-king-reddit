@@ -1,0 +1,78 @@
+{
+  "attributes": {
+    "mental": {
+      "intelligence": {
+        "type": "Power",
+        "definition": "Reasoning, memory, and how well you process or piece together abstract information."
+      },
+      "wits": {
+        "type": "Finesse",
+        "definition": "Reflexive environmental awareness, alertness, and quick thinking under pressure."
+      },
+      "resolve": {
+        "type": "Resistance",
+        "definition": "Mental focus, concentration, and determination to push through distractions or exhaustion."
+      }
+    },
+    "physical": {
+      "strength": {
+        "type": "Power",
+        "definition": "Raw muscular force, lifting capacity, and hitting power."
+      },
+      "dexterity": {
+        "type": "Finesse",
+        "definition": "Agility, speed, hand-eye coordination, and fluid body movement."
+      },
+      "stamina": {
+        "type": "Resistance",
+        "definition": "Toughness, physical endurance, and resilience against pain, disease, or fatigue."
+      }
+    },
+    "social": {
+      "presence": {
+        "type": "Power",
+        "definition": "Force of personality, natural magnetism, and commanding attention."
+      },
+      "manipulation": {
+        "type": "Finesse",
+        "definition": "Subtly influencing, tricking, or steering others toward your goals without force."
+      },
+      "composure": {
+        "type": "Resistance",
+        "definition": "Emotional stability, keeping your cool, and resisting social pressure or panic."
+      }
+    }
+  },
+  "skills": {
+    "mental": {
+      "academics": "Formal education, humanities, history, and liberal arts.",
+      "computer": "Using, programming, and hacking digital technology and networks.",
+      "crafts": "Building, repairing, or creating physical items (like mechanics or carpentry).",
+      "investigation": "Searching for clues, piecing together evidence, and solving mysteries.",
+      "medicine": "First aid, diagnosing illnesses, and treating wounds.",
+      "occult": "Knowledge of folklore, myths, and hidden or secret societies.",
+      "politics": "Navigating civic, corporate, or local power structures and bureaucracy.",
+      "science": "Formal hard sciences like physics, chemistry, biology, or mathematics."
+    },
+    "physical": {
+      "athletics": "Running, jumping, climbing, throwing, and general physical sports.",
+      "brawl": "Unarmed combat, from street fighting to martial arts.",
+      "drive": "Operating and maneuvering motor vehicles.",
+      "firearms": "Using, aiming, and maintaining guns and projectile weapons.",
+      "larceny": "Lockpicking, sleight of hand, disabling security, and theft.",
+      "stealth": "Moving quietly, hiding, and remaining unseen.",
+      "survival": "Tracking, foraging, building shelter, and living outdoors.",
+      "weaponry": "Using melee weapons, knives, swords, and clubs."
+    },
+    "social": {
+      "animal_ken": "Handling, calming, and understanding animals.",
+      "empathy": "Reading people's true emotions, intentions, and psychological states.",
+      "expression": "Artistic communication, acting, singing, or public speeches.",
+      "intimidation": "Threatening, coercing, or forcing compliance through fear.",
+      "persuasion": "Convincing people through honest argument, charm, or negotiation.",
+      "socialize": "Interacting smoothly in social groups, parties, or high society.",
+      "streetwise": "Knowing the underworld, local rumors, and criminal contacts.",
+      "subterfuge": "Lying convincingly, keeping secrets, and hiding your real motives."
+    }
+  }
+}

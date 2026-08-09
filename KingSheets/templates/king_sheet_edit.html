@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Character Sheet</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+      body {
+        margin: 0;
+        padding: 1.2rem;
+      }
+
+      .edit-shell {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: grid;
+        gap: 1rem;
+      }
+
+      .card {
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 12px;
+        padding: 1rem;
+        background: rgba(15, 23, 42, 0.65);
+      }
+
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .field {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .dot-field {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        width: 100%;
+      }
+
+      .dot-track,
+      .guided-dot-track {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.28rem;
+      }
+
+      .dot-track .dot,
+      .guided-dot-track .dot {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        background: rgba(15, 23, 42, 0.7);
+      }
+
+      .dot-track .dot.is-filled,
+      .guided-dot-track .dot.is-filled {
+        border-color: rgba(56, 189, 248, 0.9);
+        background: rgba(56, 189, 248, 0.95);
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+      }
+
+      .dot-step-button {
+        width: 2.2rem;
+        height: 2.2rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        border: 1px solid rgba(96, 165, 250, 0.28);
+        background: rgba(59, 130, 246, 0.14);
+        color: #e2e8f0;
+        cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+      }
+
+      .dot-step-button:hover,
+      .dot-step-button:focus-visible {
+        background: rgba(59, 130, 246, 0.2);
+        color: #f8fafc;
+        outline: none;
+      }
+
+      .dot-step-button i {
+        pointer-events: none;
+      }
+
+      .merits-picker {
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .merit-picker-row {
+        display: grid;
+        gap: 0.3rem;
+      }
+
+      .merit-picker-row label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: fit-content;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.16);
+        color: #bae6fd;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .merit-picker-select {
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.92);
+        color: #e2e8f0;
+        padding: 0.5rem 0.6rem;
+        font: inherit;
+      }
+
+      .merit-picker-description {
+        margin-top: 0.35rem;
+        padding: 0.45rem 0.55rem;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.42);
+        color: #cbd5e1;
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+
+      .merit-picker-divider {
+        margin-top: 0.5rem;
+        border: 0;
+        border-top: 1px solid rgba(148, 163, 184, 0.28);
+      }
+
+      .merit-picker-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .merit-point-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.16);
+        color: #bae6fd;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .edit-form {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .sheet-section {
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        border-radius: 10px;
+        padding: 0.85rem;
+        background: rgba(15, 23, 42, 0.45);
+      }
+
+      .section-header {
+        margin: 0 0 0.75rem;
+        font-size: 1.05rem;
+      }
+
+      .character-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .trait-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .trait-card {
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        border-radius: 10px;
+        padding: 0.7rem;
+        background: rgba(15, 23, 42, 0.55);
+      }
+
+      .trait-card h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+      }
+
+      .trait-stack {
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .other-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      label {
+        font-size: 0.85rem;
+        color: #cbd5e1;
+      }
+
+      .custom-select {
+        position: relative;
+      }
+
+      .custom-select-trigger {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.92);
+        color: #e2e8f0;
+        padding: 0.5rem 0.6rem;
+        cursor: pointer;
+        font: inherit;
+      }
+
+      .custom-select-menu {
+        display: none;
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 0.3rem);
+        left: 0;
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(15, 23, 42, 0.97);
+        box-shadow: 0 10px 30px rgba(2, 8, 23, 0.35);
+        overflow: hidden;
+      }
+
+      .custom-select.is-open .custom-select-menu {
+        display: grid;
+      }
+
+      .custom-select-option {
+        width: 100%;
+        text-align: left;
+        padding: 0.65rem 0.7rem;
+        border: 0;
+        background: transparent;
+        color: #e2e8f0;
+        cursor: pointer;
+        display: grid;
+        gap: 0.15rem;
+      }
+
+      .custom-select-option:hover,
+      .custom-select-option.is-selected {
+        background: rgba(56, 189, 248, 0.14);
+      }
+
+      .custom-select-option-name {
+        font-weight: 600;
+      }
+
+      .custom-select-option-description {
+        font-size: 0.8rem;
+        color: #94a3b8;
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.92);
+        color: #e2e8f0;
+        padding: 0.5rem 0.6rem;
+      }
+
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+      }
+
+      .section-title {
+        margin: 0 0 0.75rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+      }
+
+      .button,
+      .secondary-link {
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 8px;
+        padding: 0.5rem 0.8rem;
+        cursor: pointer;
+        color: #e2e8f0;
+        background: rgba(30, 41, 59, 0.8);
+        text-decoration: none;
+        font: inherit;
+      }
+
+      .button.primary {
+        background: rgba(14, 116, 144, 0.9);
+      }
+
+      .status {
+        font-size: 0.9rem;
+        color: #cbd5e1;
+      }
+
+      @media (max-width: 900px) {
+        .grid-3,
+        .grid-2,
+        .character-grid,
+        .trait-grid,
+        .other-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="edit-shell">
+      <section class="card meta">
+        <div>
+          <h1>Edit Character Sheet</h1>
+          <p class="status" style="margin: 0.35rem 0 0;">Edit JSON-backed sheet data in a web form and save back to the same row.</p>
+        </div>
+        <div>
+          <div class="status">System: {{ sheet.system_name }}</div>
+          <div class="status">Sheet ID: {{ sheet.id }}</div>
+        </div>
+      </section>
+
+      <form id="edit-sheet-form" class="card edit-form">
+        <section class="sheet-section">
+          <h2 class="section-header">Character Details</h2>
+          <div class="character-grid">
+            <div class="field"><label>Name</label><input data-path="character_details.name" type="text" /></div>
+            <div class="field"><label>Player</label><input data-path="character_details.player" type="text" /></div>
+            <div class="field"><label>Age</label><input data-path="character_details.age" type="text" /></div>
+            <div class="field"><label>Concept</label><input data-path="character_details.concept" type="text" /></div>
+            <div class="field">
+              <label>Virtue</label>
+              <div class="custom-select" data-custom-select="virtue">
+                <button class="custom-select-trigger" type="button" aria-haspopup="listbox">
+                  <span class="custom-select-label">Select a virtue</span>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="custom-select-menu" role="listbox">
+                  <button class="custom-select-option" type="button" data-value="" data-label="Select a virtue">
+                    <span class="custom-select-option-name">Select a virtue</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Faith" data-label="Faith">
+                    <span class="custom-select-option-name">Faith</span>
+                    <span class="custom-select-option-description">You place your trust in something greater than yourself.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Hope" data-label="Hope">
+                    <span class="custom-select-option-name">Hope</span>
+                    <span class="custom-select-option-description">You believe that things can become better, even in difficult circumstances.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Charity" data-label="Charity">
+                    <span class="custom-select-option-name">Charity</span>
+                    <span class="custom-select-option-description">You are motivated by compassion and a desire to help others.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Fortitude" data-label="Fortitude">
+                    <span class="custom-select-option-name">Fortitude</span>
+                    <span class="custom-select-option-description">You endure hardship and refuse to give up when things become difficult.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Justice" data-label="Justice">
+                    <span class="custom-select-option-name">Justice</span>
+                    <span class="custom-select-option-description">You believe people should be treated fairly and that wrongs should be corrected.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Prudence" data-label="Prudence">
+                    <span class="custom-select-option-name">Prudence</span>
+                    <span class="custom-select-option-description">You think carefully before acting and consider the consequences of your choices.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Temperance" data-label="Temperance">
+                    <span class="custom-select-option-name">Temperance</span>
+                    <span class="custom-select-option-description">You exercise restraint and seek balance rather than excess.</span>
+                  </button>
+                </div>
+                <select hidden data-path="character_details.virtue">
+                  <option value="">Select a virtue</option>
+                  <option value="Faith">Faith</option>
+                  <option value="Hope">Hope</option>
+                  <option value="Charity">Charity</option>
+                  <option value="Fortitude">Fortitude</option>
+                  <option value="Justice">Justice</option>
+                  <option value="Prudence">Prudence</option>
+                  <option value="Temperance">Temperance</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Vice</label>
+              <div class="custom-select" data-custom-select="vice">
+                <button class="custom-select-trigger" type="button" aria-haspopup="listbox">
+                  <span class="custom-select-label">Select a vice</span>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="custom-select-menu" role="listbox">
+                  <button class="custom-select-option" type="button" data-value="" data-label="Select a vice">
+                    <span class="custom-select-option-name">Select a vice</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Pride" data-label="Pride">
+                    <span class="custom-select-option-name">Pride</span>
+                    <span class="custom-select-option-description">You value your own accomplishments and believe you deserve recognition.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Greed" data-label="Greed">
+                    <span class="custom-select-option-name">Greed</span>
+                    <span class="custom-select-option-description">You are driven by the desire to acquire and possess more.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Lust" data-label="Lust">
+                    <span class="custom-select-option-name">Lust</span>
+                    <span class="custom-select-option-description">You are driven by desire and seek gratification through passion.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Envy" data-label="Envy">
+                    <span class="custom-select-option-name">Envy</span>
+                    <span class="custom-select-option-description">You resent what others have and desire what belongs to them.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Gluttony" data-label="Gluttony">
+                    <span class="custom-select-option-name">Gluttony</span>
+                    <span class="custom-select-option-description">You indulge your appetites and have difficulty denying yourself pleasure.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Wrath" data-label="Wrath">
+                    <span class="custom-select-option-name">Wrath</span>
+                    <span class="custom-select-option-description">You respond to problems with anger, aggression, or violence.</span>
+                  </button>
+                  <button class="custom-select-option" type="button" data-value="Sloth" data-label="Sloth">
+                    <span class="custom-select-option-name">Sloth</span>
+                    <span class="custom-select-option-description">You avoid effort and responsibility, preferring the path of least resistance.</span>
+                  </button>
+                </div>
+                <select hidden data-path="character_details.vice">
+                  <option value="">Select a vice</option>
+                  <option value="Pride">Pride</option>
+                  <option value="Greed">Greed</option>
+                  <option value="Lust">Lust</option>
+                  <option value="Envy">Envy</option>
+                  <option value="Gluttony">Gluttony</option>
+                  <option value="Wrath">Wrath</option>
+                  <option value="Sloth">Sloth</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>Chronicle</label><input data-path="character_details.chronicle" type="text" /></div>
+            <div class="field"><label>Faction</label><input data-path="character_details.faction" type="text" /></div>
+            <div class="field"><label>Group Name</label><input data-path="character_details.group_name" type="text" /></div>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <h2 class="section-header">Attributes</h2>
+          <div class="trait-grid">
+            <section class="trait-card">
+              <h3>Mental</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Intelligence</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.mental.intelligence" aria-label="Decrease Intelligence"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.mental.intelligence" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.mental.intelligence" aria-label="Increase Intelligence"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.mental.intelligence" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Wits</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.mental.wits" aria-label="Decrease Wits"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.mental.wits" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.mental.wits" aria-label="Increase Wits"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.mental.wits" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Resolve</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.mental.resolve" aria-label="Decrease Resolve"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.mental.resolve" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.mental.resolve" aria-label="Increase Resolve"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.mental.resolve" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+            <section class="trait-card">
+              <h3>Physical</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Strength</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.physical.strength" aria-label="Decrease Strength"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.physical.strength" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.physical.strength" aria-label="Increase Strength"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.physical.strength" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Dexterity</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.physical.dexterity" aria-label="Decrease Dexterity"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.physical.dexterity" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.physical.dexterity" aria-label="Increase Dexterity"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.physical.dexterity" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Stamina</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.physical.stamina" aria-label="Decrease Stamina"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.physical.stamina" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.physical.stamina" aria-label="Increase Stamina"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.physical.stamina" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+            <section class="trait-card">
+              <h3>Social</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Presence</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.social.presence" aria-label="Decrease Presence"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.social.presence" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.social.presence" aria-label="Increase Presence"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.social.presence" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Manipulation</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.social.manipulation" aria-label="Decrease Manipulation"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.social.manipulation" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.social.manipulation" aria-label="Increase Manipulation"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.social.manipulation" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Composure</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="attributes.social.composure" aria-label="Decrease Composure"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="attributes.social.composure" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="attributes.social.composure" aria-label="Increase Composure"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="attributes.social.composure" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <h2 class="section-header">Skills</h2>
+          <div class="trait-grid">
+            <section class="trait-card">
+              <h3>Mental</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Academics</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.academics" aria-label="Decrease Academics"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.academics" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.academics" aria-label="Increase Academics"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.academics" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Computer</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.computer" aria-label="Decrease Computer"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.computer" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.computer" aria-label="Increase Computer"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.computer" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Crafts</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.crafts" aria-label="Decrease Crafts"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.crafts" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.crafts" aria-label="Increase Crafts"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.crafts" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Investigation</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.investigation" aria-label="Decrease Investigation"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.investigation" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.investigation" aria-label="Increase Investigation"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.investigation" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Medicine</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.medicine" aria-label="Decrease Medicine"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.medicine" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.medicine" aria-label="Increase Medicine"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.medicine" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Occult</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.occult" aria-label="Decrease Occult"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.occult" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.occult" aria-label="Increase Occult"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.occult" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Politics</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.politics" aria-label="Decrease Politics"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.politics" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.politics" aria-label="Increase Politics"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.politics" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Science</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.mental.science" aria-label="Decrease Science"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.mental.science" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.mental.science" aria-label="Increase Science"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.mental.science" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+            <section class="trait-card">
+              <h3>Physical</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Athletics</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.athletics" aria-label="Decrease Athletics"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.athletics" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.athletics" aria-label="Increase Athletics"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.athletics" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Brawl</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.brawl" aria-label="Decrease Brawl"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.brawl" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.brawl" aria-label="Increase Brawl"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.brawl" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Drive</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.drive" aria-label="Decrease Drive"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.drive" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.drive" aria-label="Increase Drive"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.drive" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Firearms</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.firearms" aria-label="Decrease Firearms"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.firearms" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.firearms" aria-label="Increase Firearms"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.firearms" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Larceny</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.larceny" aria-label="Decrease Larceny"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.larceny" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.larceny" aria-label="Increase Larceny"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.larceny" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Stealth</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.stealth" aria-label="Decrease Stealth"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.stealth" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.stealth" aria-label="Increase Stealth"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.stealth" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Survival</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.survival" aria-label="Decrease Survival"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.survival" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.survival" aria-label="Increase Survival"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.survival" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Weaponry</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.physical.weaponry" aria-label="Decrease Weaponry"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.physical.weaponry" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.physical.weaponry" aria-label="Increase Weaponry"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.physical.weaponry" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+            <section class="trait-card">
+              <h3>Social</h3>
+              <div class="trait-stack">
+                <div class="field"><label>Animal Ken</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.animal_ken" aria-label="Decrease Animal Ken"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.animal_ken" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.animal_ken" aria-label="Increase Animal Ken"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.animal_ken" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Empathy</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.empathy" aria-label="Decrease Empathy"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.empathy" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.empathy" aria-label="Increase Empathy"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.empathy" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Expression</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.expression" aria-label="Decrease Expression"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.expression" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.expression" aria-label="Increase Expression"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.expression" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Intimidation</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.intimidation" aria-label="Decrease Intimidation"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.intimidation" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.intimidation" aria-label="Increase Intimidation"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.intimidation" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Persuasion</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.persuasion" aria-label="Decrease Persuasion"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.persuasion" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.persuasion" aria-label="Increase Persuasion"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.persuasion" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Socialize</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.socialize" aria-label="Decrease Socialize"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.socialize" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.socialize" aria-label="Increase Socialize"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.socialize" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Streetwise</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.streetwise" aria-label="Decrease Streetwise"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.streetwise" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.streetwise" aria-label="Increase Streetwise"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.streetwise" data-type="int" type="number" /></div></div>
+                <div class="field"><label>Subterfuge</label><div class="dot-field" data-dot-field="true"><button class="dot-step-button" type="button" data-action="decrease" data-path="skills.social.subterfuge" aria-label="Decrease Subterfuge"><i class="fa-solid fa-minus" aria-hidden="true"></i></button><div class="dot-track guided-dot-track" data-path="skills.social.subterfuge" data-dot-track="true"></div><button class="dot-step-button" type="button" data-action="increase" data-path="skills.social.subterfuge" aria-label="Increase Subterfuge"><i class="fa-solid fa-plus" aria-hidden="true"></i></button><input hidden data-path="skills.social.subterfuge" data-type="int" type="number" /></div></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <h2 class="section-header">Other Details</h2>
+          <div class="other-grid">
+            <section class="trait-card">
+              <div class="trait-stack">
+                <div class="field"><label>Size</label><input data-path="other_details.size" data-type="int" type="number" min="1" max="20" /></div>
+                <div class="field"><label>Armor</label><input data-path="other_details.armor" type="text" /></div>
+                <div class="field"><label>Experience</label><input data-path="other_details.experience" type="text" /></div>
+                <div class="field">
+                  <label for="morality-select">Morality</label>
+                  <select id="morality-select" data-path="other_details.morality" data-type="int">
+                    <option value="">Select morality</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+            <section class="trait-card">
+              <div class="trait-stack">
+                <div class="field">
+                  <div class="merit-picker-summary">
+                    <label>Merits</label>
+                    <span id="merit-points-summary" class="merit-point-pill">0 Merit Points</span>
+                  </div>
+                  <div id="merits-picker" class="merits-picker" data-merits-picker="true"></div>
+                </div>
+                <div class="field">
+                  <label>Flaws (one per line)</label>
+                  <textarea data-list="flaws"></textarea>
+                </div>
+                <div class="field">
+                  <label>Weapons (one per line)</label>
+                  <textarea data-list="weapons"></textarea>
+                </div>
+                <div class="field">
+                  <label>Equipment (one per line)</label>
+                  <textarea data-list="equipment"></textarea>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button class="button primary" id="save-button" type="submit">Save Changes</button>
+          <a class="secondary-link" href="/king-sheets?user_id={{ user_id | urlencode }}">Cancel</a>
+          <span id="save-status" class="status"></span>
+        </div>
+      </form>
+    </main>
+
+    <script type="application/json" id="initial-payload">{{ payload | tojson | safe }}</script>
+    <script type="application/json" id="user-id">{{ user_id | tojson | safe }}</script>
+    <script type="application/json" id="sheet-id">{{ sheet.id | tojson | safe }}</script>
+    <script type="application/json" id="trait-descriptions">{{ trait_descriptions | tojson | safe }}</script>
+    <script>
+      const initialPayload = JSON.parse(document.getElementById('initial-payload').textContent);
+      const userId = JSON.parse(document.getElementById('user-id').textContent);
+      const sheetId = JSON.parse(document.getElementById('sheet-id').textContent);
+      window.traitDescriptions = JSON.parse(document.getElementById('trait-descriptions').textContent);
+
+      function getPath(obj, path, fallback = '') {
+        return path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj) ?? fallback;
+      }
+
+      function setPath(obj, path, value) {
+        const parts = path.split('.');
+        let cursor = obj;
+        for (let index = 0; index < parts.length - 1; index += 1) {
+          const key = parts[index];
+          if (!cursor[key] || typeof cursor[key] !== 'object') {
+            cursor[key] = {};
+          }
+          cursor = cursor[key];
+        }
+        cursor[parts[parts.length - 1]] = value;
+      }
+
+      function parseLineList(text) {
+        return String(text || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+      }
+
+      function getInputValue(input) {
+        const valueType = input.getAttribute('data-type');
+        const rawValue = String(input.value || '').trim();
+        if (valueType === 'int') {
+          return rawValue === '' ? 0 : Number.parseInt(rawValue, 10) || 0;
+        }
+        return rawValue;
+      }
+
+      function setDotInputValue(input, value) {
+        const normalized = Math.max(0, Math.min(5, Number.parseInt(value, 10) || 0));
+        input.value = String(normalized);
+        const track = input.parentElement?.querySelector('[data-dot-track="true"]');
+        if (track) {
+          track.innerHTML = '';
+          for (let index = 0; index < normalized; index += 1) {
+            const dot = document.createElement('span');
+            dot.className = 'dot is-filled';
+            track.appendChild(dot);
+          }
+          for (let index = normalized; index < 5; index += 1) {
+            const dot = document.createElement('span');
+            dot.className = 'dot';
+            track.appendChild(dot);
+          }
+        }
+      }
+
+      function syncDotControls() {
+        document.querySelectorAll('[data-dot-field="true"]').forEach((field) => {
+          const input = field.querySelector('input[data-path]');
+          if (!input) {
+            return;
+          }
+          setDotInputValue(input, getInputValue(input));
+        });
+      }
+
+      function syncCustomSelects() {
+        document.querySelectorAll('.custom-select').forEach((container) => {
+          const select = container.querySelector('select[data-path]');
+          const triggerLabel = container.querySelector('.custom-select-label');
+          const selectedValue = select?.value || '';
+          const selectedOption = Array.from(container.querySelectorAll('.custom-select-option')).find((option) => option.getAttribute('data-value') === selectedValue);
+
+          if (triggerLabel) {
+            triggerLabel.textContent = selectedOption?.getAttribute('data-label') || 'Select an option';
+          }
+
+          container.querySelectorAll('.custom-select-option').forEach((option) => {
+            option.classList.toggle('is-selected', option.getAttribute('data-value') === selectedValue);
+          });
+        });
+      }
+
+      let meritsCatalog = [];
+
+      function buildMeritOptionMarkup(merit) {
+        const name = String(merit?.name || '').trim();
+        if (!name) {
+          return '';
+        }
+        const rating = Array.isArray(merit?.rating) ? merit.rating[0] : merit?.rating;
+        const cost = Number(rating || 0);
+        return `<option value="${name}" data-cost="${cost}">${name}</option>`;
+      }
+
+      function getMeritCost(name) {
+        const merit = meritsCatalog.find((entry) => String(entry?.name || '').trim() === String(name || '').trim());
+        if (!merit) {
+          return 0;
+        }
+        const rating = Array.isArray(merit?.rating) ? merit.rating[0] : merit?.rating;
+        return Number(rating || 0);
+      }
+
+      function getMeritDescription(name) {
+        const merit = meritsCatalog.find((entry) => String(entry?.name || '').trim() === String(name || '').trim());
+        if (!merit) {
+          return '';
+        }
+        return String(merit?.description || '').trim();
+      }
+
+      function updateMeritPointsSummary() {
+        const summary = document.getElementById('merit-points-summary');
+        if (!summary) {
+          return;
+        }
+        const total = Array.from(document.querySelectorAll('#merits-picker select[data-merit-select="true"]'))
+          .map((select) => select.value || '')
+          .filter(Boolean)
+          .reduce((sum, name) => sum + getMeritCost(name), 0);
+        summary.textContent = `${total} Merit Point${total === 1 ? '' : 's'}`;
+      }
+
+      function renderMeritsPicker(selectedValues = []) {
+        const container = document.getElementById('merits-picker');
+        if (!container) {
+          return;
+        }
+
+        const normalizedValues = Array.isArray(selectedValues) ? selectedValues.filter((value) => String(value || '').trim()) : [];
+        const rows = normalizedValues.map((value) => value);
+        rows.push('');
+
+        container.innerHTML = rows.map((value, index) => {
+          const optionMarkup = meritsCatalog.map(buildMeritOptionMarkup).join('');
+          const selectedValue = String(value || '').trim();
+          const selectedCost = selectedValue ? getMeritCost(selectedValue) : 0;
+          return `
+            <div class="merit-picker-row">
+              <label for="merit-select-${index}">${selectedValue ? `${selectedCost} Point${selectedCost === 1 ? '' : 's'}` : 'Select a merit'}</label>
+              <select id="merit-select-${index}" data-merit-select="true" class="merit-picker-select">
+                <option value="">Select a merit</option>
+                ${optionMarkup}
+              </select>
+              ${selectedValue ? `<div class="merit-picker-description">${getMeritDescription(selectedValue)}</div>` : ''}
+              <hr class="merit-picker-divider" />
+            </div>
+          `;
+        }).join('');
+
+        const selects = container.querySelectorAll('select[data-merit-select="true"]');
+        selects.forEach((select) => {
+          const value = String(select.id).includes('merit-select-') ? '' : '';
+          const selectedValue = selectedValues[Array.from(selects).indexOf(select)] || '';
+          if (selectedValue) {
+            select.value = selectedValue;
+          }
+        });
+
+        container.querySelectorAll('select[data-merit-select="true"]').forEach((select) => {
+          select.addEventListener('change', () => {
+            const currentValues = Array.from(container.querySelectorAll('select[data-merit-select="true"]')).map((field) => field.value || '');
+            renderMeritsPicker(currentValues);
+          });
+        });
+
+        updateMeritPointsSummary();
+      }
+
+      function loadMeritsCatalog() {
+        fetch('/KingSheets/Systems/World%20of%20Darkness/Mortals/Merits.JSON')
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error('Unable to load merits');
+            }
+            return response.json();
+          })
+          .then((payload) => {
+            meritsCatalog = Array.isArray(payload?.merits) ? payload.merits : [];
+            const existingValues = Array.isArray(getPath(initialPayload, 'other_details.merits', []))
+              ? getPath(initialPayload, 'other_details.merits', []).map((item) => String(item?.name || '').trim()).filter(Boolean)
+              : [];
+            renderMeritsPicker(existingValues);
+          })
+          .catch(() => {
+            meritsCatalog = [];
+            renderMeritsPicker([]);
+          });
+      }
+
+      function populateForm() {
+        document.querySelectorAll('[data-path]').forEach((input) => {
+          const path = input.getAttribute('data-path');
+          const value = getPath(initialPayload, path, '');
+          input.value = value ?? '';
+        });
+
+        syncCustomSelects();
+
+        document.querySelectorAll('input[data-path]').forEach((input) => {
+          const path = input.getAttribute('data-path');
+          if (!path || (!path.startsWith('attributes.') && !path.startsWith('skills.'))) {
+            return;
+          }
+          const description = window.traitDescriptions?.[path];
+          if (!description) {
+            return;
+          }
+          const field = input.closest('.field');
+          if (field) {
+            field.setAttribute('title', description);
+          }
+        });
+
+        document.querySelectorAll('input[data-path]').forEach((input) => {
+          const parentField = input.closest('[data-dot-field="true"]');
+          if (!parentField) {
+            return;
+          }
+          setDotInputValue(input, getInputValue(input));
+        });
+
+        const merits = Array.isArray(getPath(initialPayload, 'other_details.merits', []))
+          ? getPath(initialPayload, 'other_details.merits', [])
+          : [];
+        const meritsValues = merits.map((item) => String(item?.name || '').trim()).filter(Boolean);
+        renderMeritsPicker(meritsValues);
+        const flaws = Array.isArray(getPath(initialPayload, 'other_details.flaws', []))
+          ? getPath(initialPayload, 'other_details.flaws', [])
+          : [];
+        const weapons = Array.isArray(getPath(initialPayload, 'other_details.weapons', []))
+          ? getPath(initialPayload, 'other_details.weapons', [])
+          : [];
+        const equipment = Array.isArray(getPath(initialPayload, 'other_details.equipment', []))
+          ? getPath(initialPayload, 'other_details.equipment', [])
+          : [];
+
+        const flawsEl = document.querySelector('[data-list="flaws"]');
+        if (flawsEl) {
+          flawsEl.value = flaws.map((item) => {
+            if (item && typeof item === 'object') {
+              return String(item.name || '').trim();
+            }
+            return String(item || '').trim();
+          }).filter(Boolean).join('\n');
+        }
+
+        const weaponsEl = document.querySelector('[data-list="weapons"]');
+        if (weaponsEl) {
+          weaponsEl.value = weapons.map((value) => String(value || '').trim()).filter(Boolean).join('\n');
+        }
+
+        const equipmentEl = document.querySelector('[data-list="equipment"]');
+        if (equipmentEl) {
+          equipmentEl.value = equipment.map((value) => String(value || '').trim()).filter(Boolean).join('\n');
+        }
+      }
+
+      function buildPayloadFromForm() {
+        const payload = JSON.parse(JSON.stringify(initialPayload));
+
+        document.querySelectorAll('[data-path]').forEach((input) => {
+          const path = input.getAttribute('data-path');
+          const valueType = input.getAttribute('data-type');
+          const rawValue = String(input.value || '').trim();
+          if (valueType === 'int') {
+            setPath(payload, path, rawValue === '' ? 0 : Number.parseInt(rawValue, 10) || 0);
+          } else {
+            setPath(payload, path, rawValue);
+          }
+        });
+
+        const meritSelections = Array.from(document.querySelectorAll('#merits-picker select[data-merit-select="true"]'))
+          .map((select) => String(select.value || '').trim())
+          .filter(Boolean);
+        const meritsPayload = meritSelections.map((name) => {
+          const meritEntry = meritsCatalog.find((entry) => String(entry?.name || '').trim() === name);
+          const rawRating = Array.isArray(meritEntry?.rating) ? meritEntry.rating[0] : meritEntry?.rating;
+          const rating = Number(rawRating || 0);
+          return { name, rating };
+        });
+        const flawsLines = parseLineList(document.querySelector('[data-list="flaws"]')?.value || '');
+        const weaponsLines = parseLineList(document.querySelector('[data-list="weapons"]')?.value || '');
+        const equipmentLines = parseLineList(document.querySelector('[data-list="equipment"]')?.value || '');
+
+        setPath(payload, 'other_details.merits', meritsPayload);
+
+        setPath(payload, 'other_details.flaws', flawsLines.map((name) => ({
+          name,
+          category: '',
+          description: '',
+          source: 'Edited',
+          is_custom: true,
+        })));
+
+        setPath(payload, 'other_details.weapons', weaponsLines);
+        setPath(payload, 'other_details.equipment', equipmentLines);
+
+        return payload;
+      }
+
+      const form = document.getElementById('edit-sheet-form');
+      const saveButton = document.getElementById('save-button');
+      const saveStatus = document.getElementById('save-status');
+
+      document.querySelectorAll('.custom-select').forEach((container) => {
+        const trigger = container.querySelector('.custom-select-trigger');
+        const select = container.querySelector('select[data-path]');
+
+        trigger?.addEventListener('click', (event) => {
+          event.stopPropagation();
+          document.querySelectorAll('.custom-select.is-open').forEach((other) => {
+            if (other !== container) {
+              other.classList.remove('is-open');
+            }
+          });
+          container.classList.toggle('is-open');
+        });
+
+        container.querySelectorAll('.custom-select-option').forEach((option) => {
+          option.addEventListener('click', () => {
+            const value = option.getAttribute('data-value') || '';
+            if (select) {
+              select.value = value;
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            syncCustomSelects();
+            container.classList.remove('is-open');
+          });
+        });
+      });
+
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.custom-select.is-open').forEach((container) => {
+          container.classList.remove('is-open');
+        });
+      });
+
+      document.querySelectorAll('[data-dot-field="true"]').forEach((field) => {
+        const input = field.querySelector('input[data-path]');
+        const buttons = field.querySelectorAll('button[data-action]');
+        if (!input) {
+          return;
+        }
+
+        buttons.forEach((button) => {
+          button.addEventListener('click', () => {
+            const currentValue = getInputValue(input);
+            const nextValue = button.getAttribute('data-action') === 'increase' ? currentValue + 1 : currentValue - 1;
+            setDotInputValue(input, nextValue);
+          });
+        });
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = buildPayloadFromForm();
+        saveStatus.textContent = 'Saving...';
+        saveButton.disabled = true;
+
+        try {
+          const response = await fetch(`/king-sheets/${encodeURIComponent(String(sheetId))}/edit?user_id=${encodeURIComponent(userId)}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const result = await response.json();
+          if (!response.ok || result?.status !== 'ok') {
+            saveStatus.textContent = result?.error || 'Unable to save.';
+            saveButton.disabled = false;
+            return;
+          }
+
+          saveStatus.textContent = 'Saved. Redirecting...';
+          window.location.assign(result.redirect_url || `/king-sheets?user_id=${encodeURIComponent(userId)}`);
+        } catch (error) {
+          saveStatus.textContent = 'Network error while saving.';
+          saveButton.disabled = false;
+        }
+      });
+
+      populateForm();
+      loadMeritsCatalog();
+    </script>
+  </body>
+</html>

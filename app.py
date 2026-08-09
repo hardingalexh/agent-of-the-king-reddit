@@ -1,4 +1,5 @@
 import os
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -15,6 +16,8 @@ from jinja2 import Environment, FileSystemLoader
 
 from availability_service import AvailabilityStore, WEEKDAYS, build_slot_id, build_time_slots
 from KingSheets.character_sheet_store import CharacterSheetStore
+from KingSheets.pdf_export import build_character_sheet_pdf
+from KingSheets.pdf_import import import_character_sheet_pdf
 
 app = FastAPI(title="Agent of the King Availability")
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -41,6 +44,43 @@ VALID_SLOT_IDS = {
 }
 
 
+def _load_trait_descriptions() -> dict[str, str]:
+    definitions_path = KING_SHEETS_DIR / "Systems" / "World of Darkness" / "Mortals" / "Skills_Attributes.JSON"
+    if not definitions_path.exists():
+        return {}
+
+    try:
+        with definitions_path.open("r", encoding="utf-8") as handle:
+            raw_payload = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+    descriptions: dict[str, str] = {}
+
+    def walk(node: object, prefix: str = "") -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child_prefix = f"{prefix}.{key}" if prefix else str(key)
+                if isinstance(value, dict):
+                    if "definition" in value and isinstance(value.get("definition"), str):
+                        descriptions[child_prefix] = str(value["definition"])
+                        continue
+                    if "description" in value and isinstance(value.get("description"), str):
+                        descriptions[child_prefix] = str(value["description"])
+                        continue
+                    walk(value, child_prefix)
+                elif isinstance(value, str):
+                    descriptions[child_prefix] = value
+        elif isinstance(node, str) and prefix:
+            descriptions[prefix] = node
+
+    walk(raw_payload)
+    return descriptions
+
+
+TRAIT_DESCRIPTIONS = _load_trait_descriptions()
+
+
 def is_discord_user_id(value: str) -> bool:
     return bool(DISCORD_USER_ID_RE.match(str(value).strip()))
 
@@ -61,6 +101,82 @@ def discover_available_systems() -> list[dict[str, str]]:
         systems_by_label[label] = {"label": label, "pdf_url": pdf_url}
 
     return sorted(systems_by_label.values(), key=lambda item: item["label"].lower())
+
+
+def _extract_system_and_setting(system_name: str) -> tuple[str, str]:
+    cleaned = str(system_name or "").strip()
+    if not cleaned:
+        return "World of Darkness", "Mortals"
+
+    if cleaned.lower().startswith("world of darkness"):
+        setting = cleaned[len("World of Darkness"):].strip() or "Mortals"
+        return "World of Darkness", setting
+
+    parts = cleaned.split(" ", 1)
+    if len(parts) == 2:
+        return parts[0], parts[1]
+    return cleaned, ""
+
+
+def _build_minimal_payload(system_name: str, character_name: str = "") -> dict[str, object]:
+    system, setting = _extract_system_and_setting(system_name)
+    payload: dict[str, object] = {
+        "sheet_type": "NWoD 1-Page Character Sheet",
+        "system": system or "World of Darkness",
+        "setting": setting or "Mortals",
+        "character_details": {
+            "name": character_name,
+            "player": "",
+            "age": "",
+            "concept": "",
+            "virtue": "",
+            "vice": "",
+            "chronicle": "",
+            "faction": "",
+            "group_name": "",
+        },
+        "attributes": {
+            "mental": {"intelligence": 0, "wits": 0, "resolve": 0},
+            "physical": {"strength": 0, "dexterity": 0, "stamina": 0},
+            "social": {"presence": 0, "manipulation": 0, "composure": 0},
+        },
+        "skills": {
+            "mental": {"academics": 0, "computer": 0, "crafts": 0, "investigation": 0, "medicine": 0, "occult": 0, "politics": 0, "science": 0},
+            "physical": {"athletics": 0, "brawl": 0, "drive": 0, "firearms": 0, "larceny": 0, "stealth": 0, "survival": 0, "weaponry": 0},
+            "social": {"animal_ken": 0, "empathy": 0, "expression": 0, "intimidation": 0, "persuasion": 0, "socialize": 0, "streetwise": 0, "subterfuge": 0},
+        },
+        "other_details": {
+            "merits": [],
+            "flaws": [],
+            "health": 0,
+            "willpower": 0,
+            "size": 5,
+            "speed": 0,
+            "defense": 0,
+            "armor": "",
+            "initiative_mod": 0,
+            "experience": "0",
+            "morality": 7,
+            "weapons": [],
+            "equipment": [],
+        },
+        "rules_reference": {
+            "starting_morality": "7",
+        },
+    }
+
+    return payload
+
+
+def _parse_body_payload(value: str | None) -> dict[str, object] | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def format_timestamp(value: str | None) -> str:
@@ -351,10 +467,6 @@ async def king_sheets_page(request: Request, user_id: str | None = None, edit_sy
         elif sheets:
             selected_sheet = sheets[0]
 
-    pdf_url = None
-    if selected_sheet and selected_sheet.get("pdf_path"):
-        pdf_url = f"/uploads/{Path(selected_sheet['pdf_path']).name}"
-
     template = Environment(loader=FileSystemLoader(king_sheets_templates_dir), autoescape=True).get_template("king_sheets.html")
     sheet_limit = 10
     saved_count = len(sheets)
@@ -367,7 +479,6 @@ async def king_sheets_page(request: Request, user_id: str | None = None, edit_sy
         sheets=sheets,
         sheet=selected_sheet,
         template_path="/KingSheets/Systems/World of Darkness/Mortals/NWoD1-Page_Editable.pdf",
-        pdf_url=pdf_url,
         selected_system=selected_sheet.get("system_name") if selected_sheet else "World of Darkness Mortals",
         sheet_limit=sheet_limit,
         saved_count=saved_count,
@@ -380,10 +491,151 @@ async def king_sheets_page(request: Request, user_id: str | None = None, edit_sy
 @app.get("/king-sheets/wizard", response_class=HTMLResponse)
 async def king_sheets_wizard_page(request: Request, user_id: str | None = None) -> HTMLResponse:
     template = Environment(loader=FileSystemLoader(king_sheets_templates_dir), autoescape=True).get_template("guided_wizard.html")
+    cleaned_user_id = (user_id or "").strip()
+    player_name = ""
+    if cleaned_user_id:
+        profile_names = store.get_user_profile_names([cleaned_user_id])
+        player_name = str(profile_names.get(cleaned_user_id) or cleaned_user_id).strip()
     html = template.render(
-        user_id=user_id or "",
+        user_id=cleaned_user_id,
+        player_name=player_name,
     )
     return HTMLResponse(content=html)
+
+
+@app.get("/king-sheets/{sheet_id}/edit", response_class=HTMLResponse)
+async def king_sheet_edit_page(request: Request, sheet_id: int, user_id: str | None = None) -> HTMLResponse:
+    cleaned_user_id = str(user_id or "").strip()
+    if not cleaned_user_id:
+        return RedirectResponse(url="/king-sheets", status_code=303)
+
+    sheet = character_sheet_store.load_character_sheet_by_id(owner_id=cleaned_user_id, sheet_id=sheet_id)
+    if not sheet:
+        return HTMLResponse(content="Sheet not found", status_code=404)
+
+    payload = _parse_body_payload(sheet.get("body_html"))
+    if payload is None:
+        return HTMLResponse(content="Saved sheet does not contain JSON payload data", status_code=400)
+
+    template = Environment(loader=FileSystemLoader(king_sheets_templates_dir), autoescape=True).get_template("king_sheet_edit.html")
+    html = template.render(
+        user_id=cleaned_user_id,
+        sheet=sheet,
+        payload=payload,
+        trait_descriptions=TRAIT_DESCRIPTIONS,
+    )
+    return HTMLResponse(content=html)
+
+
+@app.post("/king-sheets/{sheet_id}/edit", response_model=None)
+async def save_king_sheet_edit(request: Request, sheet_id: int, user_id: str | None = None) -> Response:
+    cleaned_user_id = str(user_id or "").strip()
+    if not cleaned_user_id:
+        return JSONResponse({"status": "error", "error": "user_id is required"}, status_code=400)
+
+    sheet = character_sheet_store.load_character_sheet_by_id(owner_id=cleaned_user_id, sheet_id=sheet_id)
+    if not sheet:
+        return JSONResponse({"status": "error", "error": "Sheet not found"}, status_code=404)
+
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "error": "Expected a JSON character sheet payload"}, status_code=400)
+
+    if not isinstance(payload, dict):
+        return JSONResponse({"status": "error", "error": "Expected a JSON object payload"}, status_code=400)
+
+    character_details = payload.get("character_details") if isinstance(payload.get("character_details"), dict) else {}
+    character_name = str(character_details.get("name") or "").strip()
+    concept = str(character_details.get("concept") or "").strip()
+    title = character_name or concept or str(sheet.get("title") or "").strip() or "Character Sheet"
+
+    character_sheet_store.upsert_character_sheet(
+        owner_id=cleaned_user_id,
+        system_name=str(sheet.get("system_name") or "World of Darkness Mortals"),
+        title=title,
+        character_name=character_name,
+        body_html=json.dumps(payload, indent=2),
+        pdf_path=None,
+        pdf_filename=None,
+        sheet_id=sheet_id,
+        create_new=False,
+    )
+
+    return JSONResponse({"status": "ok", "redirect_url": f"/king-sheets?user_id={cleaned_user_id}"})
+
+
+@app.post("/king-sheets/pdf", response_model=None)
+async def export_king_sheets_pdf(request: Request) -> Response:
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "error": "Expected a JSON character sheet payload"}, status_code=400)
+
+    if not isinstance(payload, dict):
+        return JSONResponse({"status": "error", "error": "Expected a JSON object payload"}, status_code=400)
+
+    pdf_bytes, filename = build_character_sheet_pdf(payload)
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
+
+
+@app.post("/king-sheets/save-and-pdf", response_model=None)
+async def save_king_sheets_and_export_pdf(request: Request, user_id: str | None = None) -> Response:
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "error": "Expected a JSON character sheet payload"}, status_code=400)
+
+    if not isinstance(payload, dict):
+        return JSONResponse({"status": "error", "error": "Expected a JSON object payload"}, status_code=400)
+
+    cleaned_user_id = str(user_id or "").strip()
+    if not cleaned_user_id:
+        return JSONResponse({"status": "error", "error": "user_id is required to save this sheet"}, status_code=400)
+
+    character_details = payload.get("character_details") if isinstance(payload.get("character_details"), dict) else {}
+    character_name = str(character_details.get("name") or "").strip()
+    concept = str(character_details.get("concept") or "").strip()
+    system = str(payload.get("system") or "World of Darkness").strip()
+    setting = str(payload.get("setting") or "Mortals").strip()
+    system_name = f"{system} {setting}".strip()
+    title = character_name or concept or "Guided Character"
+
+    character_sheet_store.upsert_character_sheet(
+        owner_id=cleaned_user_id,
+        system_name=system_name,
+        title=title,
+        character_name=character_name,
+        body_html=json.dumps(payload, indent=2),
+        pdf_path=None,
+        pdf_filename=None,
+        create_new=True,
+    )
+
+    pdf_bytes, filename = build_character_sheet_pdf(payload)
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
+
+
+@app.get("/king-sheets/{sheet_id}/pdf", response_model=None)
+async def download_saved_sheet_pdf(sheet_id: int, user_id: str) -> Response:
+    cleaned_user_id = str(user_id or "").strip()
+    if not cleaned_user_id:
+        return JSONResponse({"status": "error", "error": "user_id is required"}, status_code=400)
+
+    sheets = character_sheet_store.list_character_sheets(owner_id=cleaned_user_id)
+    selected_sheet = next((sheet for sheet in sheets if int(sheet.get("id") or 0) == int(sheet_id)), None)
+    if not selected_sheet:
+        return JSONResponse({"status": "error", "error": "Sheet not found"}, status_code=404)
+
+    payload = _parse_body_payload(selected_sheet.get("body_html"))
+    if payload is None:
+        return JSONResponse({"status": "error", "error": "Saved sheet does not contain JSON payload data"}, status_code=400)
+
+    pdf_bytes, filename = build_character_sheet_pdf(payload)
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
 
 
 @app.post("/king-sheets/delete", response_model=None)
@@ -429,30 +681,67 @@ async def save_king_sheet(
     submitted_character_name = character_name.strip() if character_name is not None else None
     submitted_body_html = body_html.strip() if body_html is not None else None
 
-    pdf_path = None
-    pdf_filename = None
+    existing_payload = _parse_body_payload(preserved_body_html)
+    imported_payload: dict[str, object] | None = None
     if pdf_file and pdf_file.filename:
-        file_name = Path(pdf_file.filename).name
-        target_path = UPLOADS_DIR / f"{cleaned_user_id}_{file_name}"
-        if target_path.exists():
-            target_path.unlink()
         if existing_sheet and existing_sheet.get("pdf_path"):
             previous_path = Path(existing_sheet["pdf_path"])
             if previous_path.exists():
                 previous_path.unlink()
-        with target_path.open("wb") as handle:
-            handle.write(await pdf_file.read())
-        pdf_path = str(target_path)
-        pdf_filename = file_name
+
+        try:
+            imported_payload = import_character_sheet_pdf(await pdf_file.read())
+        except Exception:
+            imported_payload = None
+
+    payload: dict[str, object]
+    imported_from_pdf = imported_payload is not None
+    parsed_submitted_payload: dict[str, object] | None = None
+    if submitted_body_html and imported_payload is None:
+        parsed_submitted_payload = _parse_body_payload(submitted_body_html)
+        if parsed_submitted_payload is None:
+            error_message = "body_html must be valid JSON when provided"
+            if wants_json:
+                return JSONResponse({"status": "error", "error": error_message}, status_code=400)
+            redirect_url = f"/king-sheets?user_id={cleaned_user_id}&error=invalid_sheet_json"
+            return RedirectResponse(url=redirect_url, status_code=303)
+
+    if imported_payload is not None:
+        payload = imported_payload
+    elif parsed_submitted_payload is not None:
+        payload = parsed_submitted_payload
+    elif existing_payload is not None:
+        payload = dict(existing_payload)
+    else:
+        seed_name = submitted_character_name or preserved_character_name or ""
+        payload = _build_minimal_payload(system_name=system_name, character_name=seed_name)
+
+    character_details = payload.get("character_details") if isinstance(payload.get("character_details"), dict) else {}
+    if not character_details:
+        character_details = {}
+        payload["character_details"] = character_details
+
+    if (
+        not imported_from_pdf
+        and submitted_character_name is not None
+        and submitted_character_name != ""
+    ):
+        character_details["name"] = submitted_character_name
+    elif not imported_from_pdf and not str(character_details.get("name") or "").strip() and preserved_character_name:
+        character_details["name"] = preserved_character_name
+
+    normalized_character_name = str(character_details.get("name") or "").strip()
+    normalized_concept = str(character_details.get("concept") or "").strip()
+    normalized_title = normalized_character_name or normalized_concept or preserved_title
 
     character_sheet_store.upsert_character_sheet(
         owner_id=cleaned_user_id,
         system_name=system_name,
-        title=preserved_title,
-        character_name=submitted_character_name if submitted_character_name is not None and submitted_character_name != "" else preserved_character_name or "",
-        body_html=submitted_body_html if submitted_body_html is not None and submitted_body_html != "" else preserved_body_html or "",
-        pdf_path=pdf_path,
-        pdf_filename=pdf_filename,
+        title=normalized_title,
+        character_name=normalized_character_name,
+        body_html=json.dumps(payload, indent=2),
+        pdf_path=None,
+        pdf_filename=None,
         sheet_id=sheet_id,
         create_new=should_create_new,
     )

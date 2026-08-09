@@ -6,6 +6,10 @@
     <title>KingSheets</title>
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      window.pdfjsLib && (window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');
+    </script>
     <style>
       body {
         padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 3rem;
@@ -21,6 +25,19 @@
         align-items: center;
         gap: 1rem;
         flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      .identity-card {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      .identity-value {
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       .toolbar-card .status {
@@ -141,6 +158,90 @@
         text-transform: uppercase;
       }
 
+      .kingsheets-table thead {
+        display: table-header-group;
+      }
+
+      .kingsheets-table tbody {
+        display: table-row-group;
+      }
+
+      .kingsheets-mobile-list {
+        display: none;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+
+      .kingsheets-mobile-card {
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 0.95rem;
+        padding: 0.9rem;
+        background: rgba(2, 6, 23, 0.42);
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .kingsheets-mobile-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .kingsheets-mobile-card h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .kingsheets-mobile-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        color: #cbd5e1;
+        font-size: 0.9rem;
+      }
+
+      .kingsheets-mobile-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .kingsheets-action-menu {
+        position: relative;
+      }
+
+      .kingsheets-action-menu.is-open .kingsheets-action-menu-panel {
+        display: flex;
+      }
+
+      .kingsheets-action-menu-panel {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 0.35rem);
+        flex-direction: column;
+        gap: 0.35rem;
+        min-width: 8.4rem;
+        padding: 0.4rem;
+        border-radius: 0.8rem;
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: rgba(15, 23, 42, 0.98);
+        box-shadow: 0 12px 30px rgba(2, 6, 23, 0.35);
+        z-index: 20;
+      }
+
+      .kingsheets-action-menu-panel .kingsheets-link,
+      .kingsheets-action-menu-panel button {
+        width: 100%;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 0.55rem 0.7rem;
+        font-size: 0.9rem;
+        min-height: 2.1rem;
+      }
+
       .kingsheets-actions {
         display: flex;
         flex-wrap: wrap;
@@ -177,6 +278,30 @@
         padding: 1rem;
         background: rgba(2, 6, 23, 0.4);
         color: #cbd5e1;
+      }
+
+      #pdf-preview-container {
+        display: none;
+        margin-top: 0.5rem;
+      }
+
+      #pdf-preview-container.is-visible {
+        display: block;
+      }
+
+      #pdf-preview-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 420px;
+        border-radius: 0.7rem;
+        background: white;
+      }
+
+      #pdf-preview-status {
+        margin-top: 0.6rem;
+        color: #cbd5e1;
+        font-size: 0.85rem;
       }
 
       iframe {
@@ -527,6 +652,24 @@
           grid-template-columns: 1fr;
         }
       }
+
+      @media (max-width: 640px) {
+        body {
+          padding: 1rem 0.9rem 2rem;
+        }
+
+        .toolbar-card {
+          align-items: flex-start;
+        }
+
+        .kingsheets-table {
+          display: none;
+        }
+
+        .kingsheets-mobile-list {
+          display: flex;
+        }
+      }
     </style>
   </head>
   <body>
@@ -546,9 +689,6 @@
           <button class="icon-button" type="button" onclick="window.location.href='/king-sheets/wizard?user_id={{ user_id | urlencode }}'" aria-label="Open guided character creator" title="Open guided character creator" {% if not user_id %}disabled{% endif %}>
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
           </button>
-          <button class="icon-button" type="button" onclick="openDownloadModal()" aria-label="Download an editable PDF" title="Download an editable PDF">
-            <i class="fa-solid fa-download" aria-hidden="true"></i>
-          </button>
           <button class="icon-button" type="button" onclick="openCreateModal()" {% if create_disabled %}disabled{% endif %} aria-label="Create a new sheet" title="Create a new sheet">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
           </button>
@@ -558,15 +698,42 @@
       <section class="matrix-card">
         <div class="matrix-header">
           <h2>Character Sheets</h2>
-          <span class="matrix-hint">Your local character sheets live here.</span>
+          <span class="matrix-hint">Edit, download, update, or delete your character sheets.</span>
         </div>
         {% if sheets %}
-        <table class="kingsheets-table">
+        <div class="kingsheets-mobile-list" aria-label="Character sheets list">
+          {% for sheet_item in sheets %}
+          <article class="kingsheets-mobile-card">
+            <div class="kingsheets-mobile-card-header">
+              <div>
+                <h3>{{ sheet_item.character_name or '—' }}</h3>
+                <div class="kingsheets-mobile-meta">
+                  <span>{{ sheet_item.system_name }}</span>
+                  <span>Updated {{ sheet_item.updated_display }}</span>
+                </div>
+              </div>
+              <div class="kingsheets-mobile-actions">
+                <div class="kingsheets-action-menu">
+                  <button class="icon-button" type="button" aria-label="Open sheet actions" title="Open sheet actions" onclick="toggleSheetActions(this)">
+                    <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+                  </button>
+                  <div class="kingsheets-action-menu-panel">
+                    <a class="kingsheets-link secondary" href="/king-sheets/{{ sheet_item.id }}/edit?user_id={{ user_id | urlencode }}">Edit</a>
+                    <a class="kingsheets-link secondary" href="/king-sheets/{{ sheet_item.id }}/pdf?user_id={{ user_id | urlencode }}">Download</a>
+                    <button class="kingsheets-link secondary" type="button" data-system-name="{{ sheet_item.system_name }}" data-user-id="{{ user_id or '' }}" data-sheet-id="{{ sheet_item.id }}" onclick="openUploadModalFromButton(this)">Upload</button>
+                    <button class="kingsheets-link secondary" type="button" data-user-id="{{ user_id or '' }}" data-sheet-id="{{ sheet_item.id }}" onclick="openDeleteModal(this)">Delete</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        <table class="kingsheets-table" aria-hidden="true">
           <thead>
             <tr>
               <th>Character</th>
               <th>System</th>
-              <th>Created</th>
               <th>Updated</th>
               <th>Actions</th>
             </tr>
@@ -576,18 +743,15 @@
             <tr>
               <td>{{ sheet_item.character_name or '—' }}</td>
               <td>{{ sheet_item.system_name }}</td>
-              <td>{{ sheet_item.created_display }}</td>
               <td>{{ sheet_item.updated_display }}</td>
               <td>
                 <div class="kingsheets-actions">
-                  <button class="icon-button" type="button" onclick="window.location.href='/king-sheets?user_id={{ user_id }}&edit_system={{ sheet_item.system_name }}'" aria-label="Edit {{ sheet_item.system_name }}" title="Edit">
+                  <button class="icon-button" type="button" onclick="window.location.href='/king-sheets/{{ sheet_item.id }}/edit?user_id={{ user_id | urlencode }}'" aria-label="Edit {{ sheet_item.system_name }}" title="Edit">
                     <i class="fa-solid fa-pencil" aria-hidden="true"></i>
                   </button>
-                  {% if sheet_item.pdf_filename %}
-                  <button class="icon-button" type="button" onclick="window.location.href='/uploads/{{ sheet_item.owner_id }}_{{ sheet_item.pdf_filename | urlencode }}'" aria-label="Download {{ sheet_item.system_name }}" title="Download">
+                  <button class="icon-button" type="button" onclick="window.location.href='/king-sheets/{{ sheet_item.id }}/pdf?user_id={{ user_id | urlencode }}'" aria-label="Download {{ sheet_item.system_name }}" title="Download">
                     <i class="fa-solid fa-download" aria-hidden="true"></i>
                   </button>
-                  {% endif %}
                   <button class="icon-button" type="button" data-system-name="{{ sheet_item.system_name }}" data-user-id="{{ user_id or '' }}" data-sheet-id="{{ sheet_item.id }}" onclick="openUploadModalFromButton(this)" aria-label="Upload {{ sheet_item.system_name }}" title="Upload">
                     <i class="fa-solid fa-upload" aria-hidden="true"></i>
                   </button>
@@ -613,7 +777,7 @@
           <h3 id="delete-sheet-title" style="margin: 0;">Delete sheet?</h3>
           <button class="close-button" type="button" aria-label="Close">×</button>
         </div>
-        <p class="status" style="margin: 0 0 0.9rem;">This action permanently deletes the selected sheet and its uploaded PDF. Continue?</p>
+        <p class="status" style="margin: 0 0 0.9rem;">This action permanently deletes the selected sheet and its saved data. Continue?</p>
         <form class="kingsheets-form" action="/king-sheets/delete" method="post">
           <input type="hidden" name="user_id" value="{{ user_id or '' }}" />
           <input type="hidden" name="sheet_id" value="" />
@@ -626,6 +790,24 @@
     </div>
 
     <script>
+      function closeSheetActionMenus() {
+        document.querySelectorAll('.kingsheets-action-menu.is-open').forEach((menu) => {
+          menu.classList.remove('is-open');
+        });
+      }
+
+      function toggleSheetActions(button) {
+        const menu = button.closest('.kingsheets-action-menu');
+        if (!menu) {
+          return;
+        }
+        const isOpen = menu.classList.contains('is-open');
+        closeSheetActionMenus();
+        if (!isOpen) {
+          menu.classList.add('is-open');
+        }
+      }
+
       function attachAjaxFormHandler(form) {
         if (!(form instanceof HTMLFormElement)) {
           return;
@@ -657,6 +839,12 @@
           }
         });
       }
+
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('.kingsheets-action-menu')) {
+          closeSheetActionMenus();
+        }
+      });
 
       function attachModalBehavior(modal, closeHandler) {
         modal.addEventListener('click', (event) => {
@@ -706,8 +894,8 @@
         return buildSheetModal({
           id: 'create-sheet-modal',
           titleId: 'create-sheet-title',
-          title: 'Create a new sheet',
-          description: 'Start with the World of Darkness Mortals template and save your notes locally.',
+          title: 'Upload a new Character Sheet.',
+          description: 'This will create a new sheet if you prefer to edit it on your local device.',
           formMarkup: `
             <form class="kingsheets-form" action="/king-sheets" method="post" enctype="multipart/form-data" data-ajax-submit="true">
               <input type="hidden" name="user_id" value="{{ user_id or '' }}" />
@@ -720,19 +908,19 @@
                 </select>
               </div>
               <div class="field">
-                <label for="modal_character_name">Character name</label>
-                <input id="modal_character_name" name="character_name" type="text" placeholder="Character name" />
-              </div>
-              <div class="field">
-                <label for="modal_body_html">Notes</label>
-                <textarea id="modal_body_html" name="body_html" placeholder="Add your character notes here."></textarea>
+                <p class="status" style="margin: 0 0 0.45rem;">Download a blank editable sheet to fill out on your local device.</p>
+                <a class="kingsheets-link" href="{{ template_path }}" download>Download blank sheet</a>
               </div>
               <div class="field">
                 <label for="modal_pdf_file">Upload a PDF</label>
                 <input id="modal_pdf_file" name="pdf_file" type="file" accept="application/pdf" />
               </div>
+              <div id="pdf-preview-container" class="kingsheets-preview">
+                <canvas id="pdf-preview-canvas"></canvas>
+                <div id="pdf-preview-status">Select a PDF to preview it here.</div>
+              </div>
               <div class="kingsheets-inline">
-                <button type="submit">Save sheet</button>
+                <button type="submit">Upload and Save Sheet</button>
                 <button class="kingsheets-link secondary" type="button">Cancel</button>
               </div>
             </form>
@@ -745,8 +933,8 @@
         return buildSheetModal({
           id: 'upload-sheet-modal',
           titleId: 'upload-sheet-title',
-          title: 'Upload a new PDF',
-          description: 'Replace the stored PDF for this sheet with a new upload.',
+          title: 'Import sheet PDF',
+          description: 'Parse this fillable PDF into sheet JSON and overwrite the saved sheet data.',
           formMarkup: `
             <form class="kingsheets-form" action="/king-sheets" method="post" enctype="multipart/form-data" data-ajax-submit="true">
               <input type="hidden" name="user_id" value="{{ user_id or '' }}" />
@@ -755,11 +943,11 @@
               <input type="hidden" name="submitted_via_ajax" value="true" />
               <input type="hidden" name="sheet_id" value="" />
               <div class="field">
-                <label for="modal_upload_pdf_file">PDF file</label>
+                <label for="modal_upload_pdf_file">Fillable PDF file</label>
                 <input id="modal_upload_pdf_file" name="pdf_file" type="file" accept="application/pdf" required />
               </div>
               <div class="kingsheets-inline">
-                <button type="submit">Upload PDF</button>
+                <button type="submit">Import PDF</button>
                 <button class="kingsheets-link secondary" type="button">Cancel</button>
               </div>
             </form>
@@ -772,8 +960,8 @@
         return buildSheetModal({
           id: 'toolbar-upload-sheet-modal',
           titleId: 'toolbar-upload-sheet-title',
-          title: 'Create a new sheet from a PDF',
-          description: 'Create a new table row and save this PDF as a new sheet.',
+          title: 'Create a new sheet from PDF import',
+          description: 'Create a new table row by parsing a fillable PDF into structured sheet JSON.',
           formMarkup: `
             <form class="kingsheets-form" action="/king-sheets" method="post" enctype="multipart/form-data" data-ajax-submit="true">
               <input type="hidden" name="user_id" value="{{ user_id or '' }}" />
@@ -781,15 +969,7 @@
               <input type="hidden" name="create_new" value="true" />
               <input type="hidden" name="submitted_via_ajax" value="true" />
               <div class="field">
-                <label for="modal_toolbar_upload_character_name">Character name</label>
-                <input id="modal_toolbar_upload_character_name" name="character_name" type="text" placeholder="Character name" />
-              </div>
-              <div class="field">
-                <label for="modal_toolbar_upload_body_html">Notes</label>
-                <textarea id="modal_toolbar_upload_body_html" name="body_html" placeholder="Add your character notes here."></textarea>
-              </div>
-              <div class="field">
-                <label for="modal_toolbar_upload_pdf_file">PDF file</label>
+                <label for="modal_toolbar_upload_pdf_file">Fillable PDF file</label>
                 <input id="modal_toolbar_upload_pdf_file" name="pdf_file" type="file" accept="application/pdf" required />
               </div>
               <div class="kingsheets-inline">
@@ -800,65 +980,6 @@
           `,
           closeHandler: closeToolbarUploadModal,
         });
-      }
-
-      function buildDownloadModal() {
-        const modal = document.createElement('div');
-        modal.id = 'download-system-modal';
-        modal.className = 'modal-backdrop';
-        modal.setAttribute('role', 'dialog');
-        modal.setAttribute('aria-modal', 'true');
-        modal.setAttribute('aria-labelledby', 'download-system-title');
-        modal.innerHTML = `
-          <div class="modal">
-            <div class="modal-header">
-              <h3 id="download-system-title" style="margin: 0;">Download an editable PDF</h3>
-              <button class="close-button" type="button" aria-label="Close">×</button>
-            </div>
-            <p class="status" style="margin: 0 0 0.9rem;">Download an editable pdf of an available system</p>
-            <form class="kingsheets-form" id="download-system-form">
-              <div class="field">
-                <label for="modal_download_system">System</label>
-                <select id="modal_download_system" name="download_system" required>
-                  {% for system in available_systems %}
-                  <option value="{{ system.label }}" data-pdf-url="{{ system.pdf_url }}">{{ system.label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div class="kingsheets-inline">
-                <button type="submit">Open PDF</button>
-                <button class="kingsheets-link secondary" type="button">Cancel</button>
-              </div>
-            </form>
-          </div>
-        `;
-
-        modal.addEventListener('click', (event) => {
-          if (event.target === modal) {
-            closeDownloadModal();
-          }
-        });
-
-        modal.querySelector('.close-button').addEventListener('click', closeDownloadModal);
-        modal.querySelector('.kingsheets-link.secondary').addEventListener('click', closeDownloadModal);
-        modal.querySelector('#download-system-form').addEventListener('submit', (event) => {
-          event.preventDefault();
-          const select = modal.querySelector('#modal_download_system');
-          const selectedOption = select.options[select.selectedIndex];
-          const pdfUrl = selectedOption?.dataset.pdfUrl;
-          if (pdfUrl) {
-            const link = document.createElement('a');
-            link.href = pdfUrl;
-            link.download = '';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-          }
-          closeDownloadModal();
-        });
-
-        document.body.appendChild(modal);
-        return modal;
       }
 
       function buildGuidedWizardModal() {
@@ -1371,7 +1492,7 @@
             if (item.value === selectedValue) {
               button.classList.add('is-selected');
             }
-            button.innerHTML = `<strong>${item.value}</strong>${item.description ? `<small>${item.description}</small>` : ''}`;
+            button.innerHTML = `<strong>${item.label || item.value}</strong>${item.description ? `<small>${item.description}</small>` : ''}`;
             button.addEventListener('click', () => onSelect(item.value));
             container.appendChild(button);
           });
@@ -1652,7 +1773,7 @@
 
           buildChoices(
             'guided-skill-best',
-            SKILL_CATEGORIES.map((value) => ({ value, description: '' })),
+            SKILL_CATEGORIES.map((value) => ({ value, label: titleize(value), description: '' })),
             state.skillPriority.best,
             (value) => {
               state.skillPriority.best = value;
@@ -1665,7 +1786,7 @@
           );
           buildChoices(
             'guided-skill-worst',
-            SKILL_CATEGORIES.filter((value) => value !== state.skillPriority.best).map((value) => ({ value, description: '' })),
+            SKILL_CATEGORIES.filter((value) => value !== state.skillPriority.best).map((value) => ({ value, label: titleize(value), description: '' })),
             state.skillPriority.worst,
             (value) => {
               state.skillPriority.worst = value;
@@ -1762,10 +1883,61 @@
         render();
       }
 
+      function initializeCreateModalPDFPreview() {
+        const fileInput = document.getElementById('modal_pdf_file');
+        const previewContainer = document.getElementById('pdf-preview-container');
+        const canvas = document.getElementById('pdf-preview-canvas');
+        const status = document.getElementById('pdf-preview-status');
+        if (!fileInput || !previewContainer || !canvas || !status) {
+          return;
+        }
+
+        let activePdfDoc = null;
+        let currentPage = 1;
+
+        async function renderPage(pageNumber) {
+          if (!activePdfDoc) {
+            return;
+          }
+
+          const page = await activePdfDoc.getPage(pageNumber);
+          const viewport = page.getViewport({ scale: 1.2 });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const context = canvas.getContext('2d');
+          await page.render({ canvasContext: context, viewport }).promise;
+          status.textContent = `Page ${pageNumber} of ${activePdfDoc.numPages}`;
+        }
+
+        fileInput.addEventListener('change', async (event) => {
+          const file = event.target.files?.[0];
+          if (!file) {
+            previewContainer.classList.remove('is-visible');
+            activePdfDoc = null;
+            status.textContent = 'Select a PDF to preview it here.';
+            return;
+          }
+
+          try {
+            previewContainer.classList.add('is-visible');
+            status.textContent = 'Loading PDF...';
+            const arrayBuffer = await file.arrayBuffer();
+            activePdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            currentPage = 1;
+            await renderPage(currentPage);
+          } catch (error) {
+            status.textContent = `Unable to preview PDF: ${error.message}`;
+            previewContainer.classList.add('is-visible');
+            console.error('PDF preview failed', error);
+          }
+        });
+      }
+
       function openCreateModal() {
         let modal = document.getElementById('create-sheet-modal');
         if (!modal) {
           modal = buildCreateModal();
+          initializeCreateModalPDFPreview();
         }
         modal.classList.add('open');
       }
@@ -1821,21 +1993,6 @@
 
       function closeToolbarUploadModal() {
         const modal = document.getElementById('toolbar-upload-sheet-modal');
-        if (modal) {
-          modal.classList.remove('open');
-        }
-      }
-
-      function openDownloadModal() {
-        let modal = document.getElementById('download-system-modal');
-        if (!modal) {
-          modal = buildDownloadModal();
-        }
-        modal.classList.add('open');
-      }
-
-      function closeDownloadModal() {
-        const modal = document.getElementById('download-system-modal');
         if (modal) {
           modal.classList.remove('open');
         }

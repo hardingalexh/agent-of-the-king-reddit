@@ -8,6 +8,8 @@ const boxes = Array.from(document.querySelectorAll('.slot-box'));
 const isHeatmap = boxes.some((box) => box.dataset.heatmap === 'true');
 const dayHeaders = Array.from(document.querySelectorAll('.grid-header:not(.time-header)'));
 const sectionHeaders = Array.from(document.querySelectorAll('.section-header'));
+const sectionTabs = Array.from(document.querySelectorAll('.section-tab'));
+const sectionBlocks = Array.from(document.querySelectorAll('.section-block'));
 const userFilterContainer = document.getElementById('user-availability-data');
 const recommendationSummary = document.getElementById('recommendation-summary');
 const discordUserIdPattern = /^\d{17,20}$/;
@@ -23,6 +25,7 @@ const dragState = {
   paintValue: false,
   lastBox: null,
 };
+let activeMobileSection = 'morning';
 
 function getSelectedSlots() {
   return boxes
@@ -72,6 +75,31 @@ function updateDayHeaderStates() {
     header.classList.toggle('is-empty', isEmpty);
     header.setAttribute('aria-label', isEmpty ? `${day} has no selections` : `${day} has selections`);
   });
+}
+
+function syncSectionLayout() {
+  const isMobile = window.innerWidth <= 640;
+
+  sectionBlocks.forEach((block) => {
+    const isActive = isMobile && block.dataset.section === activeMobileSection;
+    block.classList.toggle('is-mobile-active', isActive);
+    block.classList.toggle('is-mobile-hidden', isMobile && !isActive);
+
+    if (!isMobile) {
+      block.classList.remove('is-mobile-active', 'is-mobile-hidden');
+    }
+  });
+
+  sectionTabs.forEach((tab) => {
+    const isActive = isMobile && tab.dataset.section === activeMobileSection;
+    tab.classList.toggle('is-active', isActive);
+    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+}
+
+function activateMobileSection(sectionName) {
+  activeMobileSection = sectionName || 'morning';
+  syncSectionLayout();
 }
 
 function updateSectionHeaderStates() {
@@ -527,6 +555,11 @@ document.addEventListener('pointercancel', (event) => {
 
 sectionHeaders.forEach((header) => {
   const toggleSection = () => {
+    if (window.innerWidth <= 640) {
+      activateMobileSection(header.dataset.section || 'morning');
+      return;
+    }
+
     const sectionBlock = header.closest('.section-block');
     const body = sectionBlock?.querySelector('.section-body');
     if (!body) {
@@ -546,5 +579,12 @@ sectionHeaders.forEach((header) => {
     }
   });
 });
+
+sectionTabs.forEach((tab) => {
+  tab.addEventListener('click', () => activateMobileSection(tab.dataset.section));
+});
+
+window.addEventListener('resize', syncSectionLayout);
+syncSectionLayout();
 
 loadAvailability().catch(() => setStatus('Unable to load availability.', true));

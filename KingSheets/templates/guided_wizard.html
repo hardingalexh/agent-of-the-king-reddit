@@ -145,10 +145,17 @@
 
       .guided-row {
         display: grid;
-        grid-template-columns: minmax(110px, 1fr) auto auto auto;
+        grid-template-columns: minmax(110px, 1fr) auto;
         gap: 0.5rem;
         align-items: center;
         margin-bottom: 0.45rem;
+      }
+
+      .guided-row-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-self: end;
       }
 
       .guided-dot-track {
@@ -189,6 +196,76 @@
 
       .guided-dot-button i {
         pointer-events: none;
+      }
+
+      .guided-row-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        position: relative;
+      }
+
+      .guided-help-toggle {
+        width: 1.1rem;
+        height: 1.1rem;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        color: #bae6fd;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: help;
+        font-size: 0.7rem;
+        line-height: 1;
+      }
+
+      .guided-help-toggle:hover,
+      .guided-help-toggle:focus-visible {
+        background: rgba(56, 189, 248, 0.24);
+        outline: none;
+      }
+
+      .guided-help-description {
+        display: none;
+        margin-top: 0.35rem;
+        padding: 0.55rem 0.65rem;
+        border-radius: 0.7rem;
+        background: rgba(15, 23, 42, 0.62);
+        color: #cbd5e1;
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+
+      .guided-help-description.is-visible {
+        display: block;
+      }
+
+      @media (max-width: 640px) {
+        .guided-help-toggle {
+          display: none;
+        }
+
+        .guided-row {
+          grid-template-columns: 1fr;
+          justify-items: start;
+          align-items: start;
+          gap: 0.35rem;
+        }
+
+        .guided-row-label {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.35rem;
+          width: 100%;
+        }
+
+        .guided-row-controls {
+          width: 100%;
+          justify-self: start;
+        }
       }
 
       .guided-dot-button--double {
@@ -370,6 +447,7 @@
 
       .guided-merit-description.is-collapsed {
         display: -webkit-box;
+        line-clamp: 2;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
@@ -673,12 +751,12 @@
           <section id="guided-main-panel" class="guided-panel">
             <div style="display:flex; justify-content:space-between; gap:0.7rem; align-items:center; margin-bottom:0.5rem;">
               <strong id="guided-step-title">Step 1: Concept</strong>
-              <span id="guided-step-count">1 / 12</span>
+              <span id="guided-step-count">1 / 16</span>
             </div>
             <p id="guided-concept-reminder" style="display:none; margin:0 0 0.65rem; color:#bfdbfe;"></p>
 
             <div class="guided-step" data-step="1">
-              <p style="margin-top:0;">Describe what your character is at their core.</p>
+              <p style="margin-top:0;">Write a short concept for your character. This will inform your later decisions and will remain visible to you throughout the process. When in doubt about how to stat your character you can use this to help you decide.</p>
               <div class="field">
                 <label for="guided-concept">Concept (3-5 words)</label>
                 <input id="guided-concept" type="text" maxlength="120" placeholder="Ex: Haunted private investigator" />
@@ -686,7 +764,7 @@
             </div>
 
             <div class="guided-step" data-step="2">
-              <p style="margin-top:0;">Choose one Vice and one Virtue.</p>
+              <p style="margin-top:0;">Your vice and virtue define your character's alignment: who they are at their best and their worst. Willpower is a powerful tool for passing important tests, and role-playing your virtue can help you regain all of your willpower points between sessions. Role-playing your vice is easier, and will restore one willpower point between sessions. If you are not sure what to choose, look to your concept for guidance.</p>
               <h4 style="margin:0.35rem 0;">Vice</h4>
               <div id="guided-vice-grid" class="guided-choice-grid"></div>
               <h4 style="margin:0.75rem 0 0.35rem;">Virtue</h4>
@@ -694,7 +772,7 @@
             </div>
 
             <div class="guided-step" data-step="3">
-              <p style="margin-top:0;">Choose best and worst Attribute categories (secondary is automatic). Look at your concept if you're having trouble deciding</p>
+              <p style="margin-top:0;">Choose your character's strongest and weakest attribute categories. Power reflects force, momentum, and pressure. Finesse reflects precision, speed, and subtle control. Resistance reflects endurance, composure, and the ability to endure stress. The middle category is filled in for you. If you are unsure, let your concept point you in the right direction.</p>
               <h4 style="margin:0.35rem 0;">Best</h4>
               <div id="guided-attr-best" class="guided-choice-grid"></div>
               <h4 style="margin:0.75rem 0 0.35rem;">Worst</h4>
@@ -837,14 +915,31 @@
             </div>
 
             <div class="guided-step" data-step="15">
-              <p style="margin-top:0;">Review your choices and export JSON.</p>
+              <p style="margin-top:0;">Review your choices before finalizing your character details.</p>
               <pre id="guided-review" class="guided-review"></pre>
+            </div>
+
+            <div class="guided-step" data-step="16">
+              <p style="margin-top:0;">Final details for export. These values populate <code>character_details.name</code>, <code>character_details.player</code>, and <code>character_details.age</code>.</p>
+              <div class="field">
+                <label for="guided-character-name">Character Name</label>
+                <input id="guided-character-name" type="text" maxlength="120" placeholder="Ex: Margaret Hale" />
+              </div>
+              <div class="field">
+                <label for="guided-player-name">Player</label>
+                <input id="guided-player-name" type="text" maxlength="120" placeholder="Your name" />
+              </div>
+              <div class="field">
+                <label for="guided-character-age">Age</label>
+                <input id="guided-character-age" type="text" maxlength="30" placeholder="Ex: 29" />
+              </div>
             </div>
 
             <div class="guided-actions">
               <button id="guided-prev" class="secondary" type="button" aria-label="Previous step"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
               <button id="guided-next" type="button" aria-label="Next step"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-              <button id="guided-export" type="button" style="display:none;">Export JSON</button>
+              <button id="guided-export-pdf" type="button" style="display:none;">Download PDF</button>
+              <button id="guided-save-export-pdf" type="button" style="display:none;">Save &amp; Download PDF</button>
             </div>
           </section>
 
@@ -935,13 +1030,18 @@
         'Exception Stats',
         'Derived Stats',
         'Review',
+        'Character Details',
       ];
+
+      const DEFAULT_PLAYER_NAME = "{{ player_name | e }}";
+      const CURRENT_USER_ID = "{{ user_id | e }}";
 
       const state = {
         step: 1,
         concept: '',
         virtue: '',
         vice: '',
+        traitDefinitions: {},
         attributePriority: { best: '', middle: '', worst: '' },
         skillPriority: { best: '', middle: '', worst: '' },
         attributes: {},
@@ -957,6 +1057,9 @@
         selectedFlaws: [],
         size: 5,
         morality: 7,
+        characterName: '',
+        playerName: String(DEFAULT_PLAYER_NAME || ''),
+        characterAge: '',
       };
 
       Object.values(ATTRIBUTE_FIELDS).forEach((fields) => {
@@ -976,12 +1079,26 @@
       const conceptReminder = root.querySelector('#guided-concept-reminder');
       const prevButton = root.querySelector('#guided-prev');
       const nextButton = root.querySelector('#guided-next');
-      const exportButton = root.querySelector('#guided-export');
+      const exportPdfButton = root.querySelector('#guided-export-pdf');
+      const saveExportPdfButton = root.querySelector('#guided-save-export-pdf');
       const sizeInput = root.querySelector('#guided-size');
       const moralityInput = root.querySelector('#guided-morality');
+      const characterNameInput = root.querySelector('#guided-character-name');
+      const playerNameInput = root.querySelector('#guided-player-name');
+      const characterAgeInput = root.querySelector('#guided-character-age');
+      let saveExportInFlight = false;
 
       function titleize(value) {
         return String(value || '').replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+
+      function escapeHtml(value) {
+        return String(value || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function deriveMiddle(best, worst, categories) {
@@ -1000,6 +1117,11 @@
           return dots;
         }
         return 6;
+      }
+
+      function getTraitDefinition(fieldName, kind = 'attribute') {
+        const key = `${kind}:${String(fieldName || '').trim()}`;
+        return state.traitDefinitions[key] || '';
       }
 
       function budgetForCategory(priorityState, category, budgetMap) {
@@ -1381,6 +1503,38 @@
           });
       }
 
+      function loadTraitDefinitions() {
+        fetch('/KingSheets/Systems/World%20of%20Darkness/Mortals/Skills_Attributes.JSON')
+          .then((response) => response.ok ? response.json() : {})
+          .then((payload) => {
+            const definitions = {};
+            const attributeGroups = payload?.attributes || {};
+            Object.entries(attributeGroups).forEach(([, groupFields]) => {
+              Object.entries(groupFields || {}).forEach(([fieldName, fieldData]) => {
+                const definition = typeof fieldData === 'object' && fieldData !== null ? String(fieldData.definition || '').trim() : '';
+                if (definition) {
+                  definitions[`attribute:${fieldName}`] = definition;
+                }
+              });
+            });
+            const skillGroups = payload?.skills || {};
+            Object.entries(skillGroups).forEach(([, groupFields]) => {
+              Object.entries(groupFields || {}).forEach(([fieldName, definition]) => {
+                const cleanDefinition = typeof definition === 'string' ? definition.trim() : '';
+                if (cleanDefinition) {
+                  definitions[`skill:${fieldName}`] = cleanDefinition;
+                }
+              });
+            });
+            state.traitDefinitions = definitions;
+            render();
+          })
+          .catch(() => {
+            state.traitDefinitions = {};
+            render();
+          });
+      }
+
       function loadFlawsCatalog() {
         const flawsPath = '/KingSheets/Systems/World%20of%20Darkness/Mortals/Flaws.JSON';
         fetch(flawsPath)
@@ -1421,7 +1575,8 @@
           if (item.value === selectedValue) {
             button.classList.add('is-selected');
           }
-          button.innerHTML = `<strong>${item.value}</strong>${item.description ? `<small>${item.description}</small>` : ''}`;
+          const label = item.label || item.value || '';
+          button.innerHTML = `<strong>${label}</strong>${item.description ? `<small>${item.description}</small>` : ''}`;
           button.addEventListener('click', () => onSelect(item.value));
           container.appendChild(button);
         });
@@ -1438,8 +1593,35 @@
           const row = document.createElement('div');
           row.className = 'guided-row';
 
+          const labelWrap = document.createElement('div');
+          labelWrap.className = 'guided-row-label';
+
           const label = document.createElement('span');
           label.textContent = titleize(fieldName);
+          labelWrap.appendChild(label);
+
+          const helpText = String(meta.helpText || '').trim();
+          if (helpText) {
+            const helpButton = document.createElement('button');
+            helpButton.type = 'button';
+            helpButton.className = 'guided-help-toggle';
+            helpButton.innerHTML = '?';
+            helpButton.setAttribute('aria-label', `Explain ${titleize(fieldName)}`);
+            helpButton.title = helpText;
+            labelWrap.appendChild(helpButton);
+          }
+
+          if (helpText) {
+            const description = document.createElement('div');
+            description.className = 'guided-help-description';
+            description.textContent = helpText;
+            labelWrap.appendChild(description);
+          }
+
+          row.appendChild(labelWrap);
+
+          const controls = document.createElement('div');
+          controls.className = 'guided-row-controls';
 
           const minus = document.createElement('button');
           minus.type = 'button';
@@ -1475,11 +1657,28 @@
           }
           plus.addEventListener('click', () => onIncrement(fieldName));
 
-          row.appendChild(label);
-          row.appendChild(minus);
-          row.appendChild(dotTrack);
-          row.appendChild(plus);
+          controls.appendChild(minus);
+          controls.appendChild(dotTrack);
+          controls.appendChild(plus);
+          row.appendChild(controls);
           container.appendChild(row);
+
+          if (helpText) {
+            const description = row.querySelector('.guided-help-description');
+            if (description) {
+              const toggleTarget = labelWrap;
+              toggleTarget.addEventListener('click', (event) => {
+                if (event.target.closest('.guided-help-toggle')) {
+                  return;
+                }
+                const isMobile = window.matchMedia('(max-width: 640px)').matches;
+                if (!isMobile) {
+                  return;
+                }
+                description.classList.toggle('is-visible');
+              });
+            }
+          }
         });
       }
 
@@ -2071,6 +2270,22 @@
           return '';
         }
 
+        if (state.step === 16) {
+          state.characterName = (characterNameInput?.value || '').trim();
+          state.playerName = (playerNameInput?.value || '').trim();
+          state.characterAge = (characterAgeInput?.value || '').trim();
+          if (!state.characterName) {
+            return 'Character name is required.';
+          }
+          if (!state.playerName) {
+            return 'Player is required.';
+          }
+          if (!state.characterAge) {
+            return 'Age is required.';
+          }
+          return '';
+        }
+
         return '';
       }
 
@@ -2092,9 +2307,30 @@
         });
       }
 
+      function computeDerivedValues() {
+        const stamina = Number(state.attributes.stamina || 0);
+        const size = Number(state.size || 0);
+        const resolve = Number(state.attributes.resolve || 0);
+        const composure = Number(state.attributes.composure || 0);
+        const strength = Number(state.attributes.strength || 0);
+        const dexterity = Number(state.attributes.dexterity || 0);
+        const wits = Number(state.attributes.wits || 0);
+
+        return {
+          health: stamina + size,
+          willpower: resolve + composure,
+          speed: strength + dexterity + 5,
+          defense: Math.min(dexterity, wits),
+          initiative: dexterity + composure,
+        };
+      }
+
       function buildResultJson() {
         const data = JSON.parse(JSON.stringify(BASE_TEMPLATE));
-        data.character_details.name = '';
+        const derived = computeDerivedValues();
+        data.character_details.name = state.characterName;
+        data.character_details.player = state.playerName;
+        data.character_details.age = state.characterAge;
         data.character_details.concept = state.concept;
         data.character_details.virtue = state.virtue;
         data.character_details.vice = state.vice;
@@ -2131,6 +2367,11 @@
           is_custom: Boolean(flaw.is_custom),
         }));
         data.other_details.size = state.size;
+        data.other_details.health = derived.health;
+        data.other_details.willpower = derived.willpower;
+        data.other_details.speed = derived.speed;
+        data.other_details.defense = derived.defense;
+        data.other_details.initiative_mod = derived.initiative;
         data.other_details.morality = state.morality;
         data.other_details.experience = String(data.other_details.experience || '').trim();
         return data;
@@ -2170,13 +2411,7 @@
         const strength = Number(state.attributes.strength || 0);
         const dexterity = Number(state.attributes.dexterity || 0);
         const wits = Number(state.attributes.wits || 0);
-        const presence = Number(state.attributes.presence || 0);
-
-        const health = stamina + size;
-        const willpower = resolve + composure;
-        const speed = strength + dexterity + 5;
-        const defense = Math.min(dexterity, wits);
-        const initiative = dexterity + composure;
+        const derived = computeDerivedValues();
 
         const healthFormulaEl = root.querySelector('#guided-derived-health-formula');
         const healthValueEl = root.querySelector('#guided-derived-health');
@@ -2192,15 +2427,15 @@
         const moralityValueEl = root.querySelector('#guided-derived-morality');
 
         if (healthFormulaEl) healthFormulaEl.textContent = healthFormula;
-        if (healthValueEl) healthValueEl.textContent = `Health: ${health} = Stamina (${stamina}) + Size (${size})`;
+        if (healthValueEl) healthValueEl.textContent = `Health: ${derived.health} = Stamina (${stamina}) + Size (${size})`;
         if (willpowerFormulaEl) willpowerFormulaEl.textContent = willpowerFormula;
-        if (willpowerValueEl) willpowerValueEl.textContent = `Willpower: ${willpower} = Resolve (${resolve}) + Composure (${composure})`;
+        if (willpowerValueEl) willpowerValueEl.textContent = `Willpower: ${derived.willpower} = Resolve (${resolve}) + Composure (${composure})`;
         if (speedFormulaEl) speedFormulaEl.textContent = speedFormula;
-        if (speedValueEl) speedValueEl.textContent = `Speed: ${speed} = Strength (${strength}) + Dexterity (${dexterity}) + 5`;
+        if (speedValueEl) speedValueEl.textContent = `Speed: ${derived.speed} = Strength (${strength}) + Dexterity (${dexterity}) + 5`;
         if (defenseFormulaEl) defenseFormulaEl.textContent = defenseFormula;
-        if (defenseValueEl) defenseValueEl.textContent = `Defense: ${defense} = Lowest of Dexterity (${dexterity}) or Wits (${wits})`;
+        if (defenseValueEl) defenseValueEl.textContent = `Defense: ${derived.defense} = Lowest of Dexterity (${dexterity}) or Wits (${wits})`;
         if (initiativeFormulaEl) initiativeFormulaEl.textContent = initiativeFormula;
-        if (initiativeValueEl) initiativeValueEl.textContent = `Initiative: ${initiative} = Dexterity (${dexterity}) + Composure (${composure})`;
+        if (initiativeValueEl) initiativeValueEl.textContent = `Initiative: ${derived.initiative} = Dexterity (${dexterity}) + Composure (${composure})`;
         if (moralityDefaultEl) moralityDefaultEl.textContent = startingMoralityDefault;
         if (moralityValueEl) moralityValueEl.textContent = `Starting Morality: ${state.morality ?? 7}`;
       }
@@ -2259,12 +2494,37 @@
           conceptReminder.style.display = 'none';
         }
 
-        const bestAttr = ATTRIBUTE_CATEGORIES.map((value) => ({ value: titleize(value), raw: value }));
+        if (characterNameInput && characterNameInput.value !== state.characterName) {
+          characterNameInput.value = state.characterName;
+        }
+        if (playerNameInput && playerNameInput.value !== state.playerName) {
+          playerNameInput.value = state.playerName;
+        }
+        if (characterAgeInput && characterAgeInput.value !== state.characterAge) {
+          characterAgeInput.value = state.characterAge;
+        }
+
+        if (characterNameInput) {
+          characterNameInput.oninput = (event) => {
+            state.characterName = String(event.target.value || '');
+          };
+        }
+        if (playerNameInput) {
+          playerNameInput.oninput = (event) => {
+            state.playerName = String(event.target.value || '');
+          };
+        }
+        if (characterAgeInput) {
+          characterAgeInput.oninput = (event) => {
+            state.characterAge = String(event.target.value || '');
+          };
+        }
+
         buildChoices('guided-vice-grid', VICES, state.vice, (value) => { state.vice = value; render(); });
         buildChoices('guided-virtue-grid', VIRTUES, state.virtue, (value) => { state.virtue = value; render(); });
         buildChoices(
           'guided-attr-best',
-          bestAttr.map((item) => ({ value: item.raw, description: '' })),
+          ATTRIBUTE_CATEGORIES.map((value) => ({ value, label: titleize(value), description: '' })),
           state.attributePriority.best,
           (value) => {
             state.attributePriority.best = value;
@@ -2277,7 +2537,7 @@
         );
         buildChoices(
           'guided-attr-worst',
-          ATTRIBUTE_CATEGORIES.filter((value) => value !== state.attributePriority.best).map((value) => ({ value, description: '' })),
+          ATTRIBUTE_CATEGORIES.filter((value) => value !== state.attributePriority.best).map((value) => ({ value, label: titleize(value), description: '' })),
           state.attributePriority.worst,
           (value) => {
             state.attributePriority.worst = value;
@@ -2286,7 +2546,7 @@
           },
         );
         const attrSummary = root.querySelector('#guided-attr-priority-summary');
-        attrSummary.textContent = `Best: ${state.attributePriority.best || '?'} | Middle: ${state.attributePriority.middle || '?'} | Worst: ${state.attributePriority.worst || '?'}`;
+        attrSummary.textContent = `Best: ${titleize(state.attributePriority.best || '') || '?'} | Middle: ${titleize(state.attributePriority.middle || '') || '?'} | Worst: ${titleize(state.attributePriority.worst || '') || '?'}`;
 
         buildDotRows('guided-power-rows', ATTRIBUTE_FIELDS.power, state.attributes,
           (fieldName) => { if (state.attributes[fieldName] > 1) { state.attributes[fieldName] -= 1; render(); } },
@@ -2295,6 +2555,7 @@
             canDecrease: state.attributes[fieldName] > 1,
             canIncrease: canIncreaseAttribute(fieldName),
             doubleCostAvailable: state.attributes[fieldName] === 4 && canIncreaseAttribute(fieldName),
+            helpText: getTraitDefinition(fieldName, 'attribute'),
           }),
         );
         buildDotRows('guided-finesse-rows', ATTRIBUTE_FIELDS.finesse, state.attributes,
@@ -2304,6 +2565,7 @@
             canDecrease: state.attributes[fieldName] > 1,
             canIncrease: canIncreaseAttribute(fieldName),
             doubleCostAvailable: state.attributes[fieldName] === 4 && canIncreaseAttribute(fieldName),
+            helpText: getTraitDefinition(fieldName, 'attribute'),
           }),
         );
         buildDotRows('guided-resistance-rows', ATTRIBUTE_FIELDS.resistance, state.attributes,
@@ -2313,12 +2575,13 @@
             canDecrease: state.attributes[fieldName] > 1,
             canIncrease: canIncreaseAttribute(fieldName),
             doubleCostAvailable: state.attributes[fieldName] === 4 && canIncreaseAttribute(fieldName),
+            helpText: getTraitDefinition(fieldName, 'attribute'),
           }),
         );
 
         buildChoices(
           'guided-skill-best',
-          SKILL_CATEGORIES.map((value) => ({ value, description: '' })),
+          SKILL_CATEGORIES.map((value) => ({ value, label: titleize(value), description: '' })),
           state.skillPriority.best,
           (value) => {
             state.skillPriority.best = value;
@@ -2331,7 +2594,7 @@
         );
         buildChoices(
           'guided-skill-worst',
-          SKILL_CATEGORIES.filter((value) => value !== state.skillPriority.best).map((value) => ({ value, description: '' })),
+          SKILL_CATEGORIES.filter((value) => value !== state.skillPriority.best).map((value) => ({ value, label: titleize(value), description: '' })),
           state.skillPriority.worst,
           (value) => {
             state.skillPriority.worst = value;
@@ -2349,6 +2612,7 @@
             canDecrease: state.skills[fieldName] > 0,
             canIncrease: canIncreaseSkill(fieldName),
             doubleCostAvailable: state.skills[fieldName] === 4 && canIncreaseSkill(fieldName),
+            helpText: getTraitDefinition(fieldName, 'skill'),
           }),
         );
         buildDotRows('guided-physical-rows', SKILL_FIELDS.physical, state.skills,
@@ -2358,6 +2622,7 @@
             canDecrease: state.skills[fieldName] > 0,
             canIncrease: canIncreaseSkill(fieldName),
             doubleCostAvailable: state.skills[fieldName] === 4 && canIncreaseSkill(fieldName),
+            helpText: getTraitDefinition(fieldName, 'skill'),
           }),
         );
         buildDotRows('guided-social-rows', SKILL_FIELDS.social, state.skills,
@@ -2367,6 +2632,7 @@
             canDecrease: state.skills[fieldName] > 0,
             canIncrease: canIncreaseSkill(fieldName),
             doubleCostAvailable: state.skills[fieldName] === 4 && canIncreaseSkill(fieldName),
+            helpText: getTraitDefinition(fieldName, 'skill'),
           }),
         );
 
@@ -2385,7 +2651,15 @@
         prevButton.disabled = state.step === 1;
         nextButton.disabled = meritsStepInvalid;
         nextButton.style.display = isFinalStep ? 'none' : 'inline-flex';
-        exportButton.style.display = isFinalStep ? 'inline-flex' : 'none';
+        if (exportPdfButton) {
+          exportPdfButton.style.display = isFinalStep ? 'inline-flex' : 'none';
+        }
+        if (saveExportPdfButton) {
+          saveExportPdfButton.style.display = isFinalStep ? 'inline-flex' : 'none';
+          saveExportPdfButton.disabled = !CURRENT_USER_ID || saveExportInFlight;
+          saveExportPdfButton.textContent = saveExportInFlight ? 'Saving & Downloading…' : 'Save & Download PDF';
+          saveExportPdfButton.title = CURRENT_USER_ID ? '' : 'A user_id is required to save to the dashboard.';
+        }
       }
 
       prevButton.addEventListener('click', () => {
@@ -2406,24 +2680,87 @@
         }
       });
 
-      exportButton.addEventListener('click', () => {
-        const error = validateStep();
-        if (error) {
-          return;
-        }
+      if (exportPdfButton) {
+        exportPdfButton.addEventListener('click', async () => {
+          const error = validateStep();
+          if (error) {
+            return;
+          }
 
-        const payload = buildResultJson();
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const link = document.createElement('a');
-        const safeName = (state.concept || 'guided-character').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
-        link.href = URL.createObjectURL(blob);
-        link.download = `${safeName}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(link.href);
-      });
+          const response = await fetch('/king-sheets/pdf', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/pdf',
+            },
+            body: JSON.stringify(buildResultJson()),
+          });
 
+          if (!response.ok) {
+            console.error('PDF generation failed', response.status);
+            return;
+          }
+
+          const blob = await response.blob();
+          const safeName = (state.concept || 'guided-character').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `${safeName}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(link.href);
+        });
+      }
+
+      if (saveExportPdfButton) {
+        saveExportPdfButton.addEventListener('click', async () => {
+          const error = validateStep();
+          if (error || !CURRENT_USER_ID || saveExportInFlight) {
+            return;
+          }
+
+          saveExportInFlight = true;
+          render();
+
+          try {
+            const response = await fetch(`/king-sheets/save-and-pdf?user_id=${encodeURIComponent(CURRENT_USER_ID)}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/pdf',
+              },
+              body: JSON.stringify(buildResultJson()),
+            });
+
+            if (!response.ok) {
+              console.error('Save + PDF generation failed', response.status);
+              return;
+            }
+
+            const blob = await response.blob();
+            const safeName = (state.concept || 'guided-character').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${safeName}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+
+            window.setTimeout(() => {
+              window.location.href = `/king-sheets?user_id=${encodeURIComponent(CURRENT_USER_ID)}`;
+            }, 250);
+          } catch (saveError) {
+            console.error('Save + download request failed', saveError);
+          } finally {
+            saveExportInFlight = false;
+            render();
+          }
+        });
+      }
+
+      loadTraitDefinitions();
       loadMeritsCatalog();
       loadFlawsCatalog();
       render();

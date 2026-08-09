@@ -66,7 +66,8 @@ form {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.8rem 1rem;
-  min-width: 220px;
+  min-width: 0;
+  max-width: 100%;
   background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(15, 23, 42, 0.95));
   border: 1px solid rgba(96, 165, 250, 0.25);
   border-radius: 0.8rem;
@@ -82,6 +83,8 @@ form {
 .identity-value {
   font-weight: 700;
   color: #f8fafc;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 button {
@@ -368,6 +371,30 @@ button:hover {
   grid-template-columns: subgrid;
 }
 
+.section-tabs {
+  display: none;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.section-tab {
+  flex: 1 1 0;
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  color: #cbd5e1;
+  padding: 0.55rem 0.65rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.section-tab.is-active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.34), rgba(37, 99, 235, 0.24));
+  border-color: rgba(96, 165, 250, 0.52);
+  color: #f8fafc;
+}
+
 .section-header {
   grid-column: 1 / -1;
   margin-top: 0.25rem;
@@ -512,7 +539,6 @@ button:hover {
 
   .identity-card {
     min-width: 0;
-    width: 100%;
   }
 
   form > button {
@@ -569,7 +595,20 @@ button:hover {
     white-space: nowrap;
   }
 
+  .section-tabs {
+    display: flex;
+  }
+
+  .section-block {
+    display: none;
+  }
+
+  .section-block.is-mobile-active {
+    display: grid;
+  }
+
   .section-header {
+    display: none;
     flex-wrap: wrap;
     align-items: center;
     padding: 0.5rem 0.55rem;

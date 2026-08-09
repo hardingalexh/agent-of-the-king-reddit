@@ -65,13 +65,18 @@
           <strong>Checking the best session block…</strong>
         </div>
         {% endif %}
+        <div class="section-tabs" role="tablist" aria-label="Availability sections">
+          <button class="section-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="section-morning" data-section="morning">Morning</button>
+          <button class="section-tab" type="button" role="tab" aria-selected="false" aria-controls="section-afternoon" data-section="afternoon">Afternoon</button>
+          <button class="section-tab" type="button" role="tab" aria-selected="false" aria-controls="section-night" data-section="night">Night</button>
+        </div>
         <div class="availability-grid" role="grid" aria-label="Weekly availability">
           <div class="grid-header time-header">Time</div>
           {% for day in weekdays %}
           <div class="grid-header" data-day="{{ day }}" data-short-day="{{ day[:3] }}">{{ day[:3] }}</div>
           {% endfor %}
 
-          <div class="section-block">
+          <div class="section-block" id="section-morning" data-section="morning">
             <div class="section-header" data-section="morning" data-group="morning" role="button" tabindex="0" aria-expanded="false">
               <span>Morning</span>
               <div class="section-indicators" aria-hidden="true">
@@ -103,7 +108,7 @@
             </div>
           </div>
 
-          <div class="section-block">
+          <div class="section-block" id="section-afternoon" data-section="afternoon">
             <div class="section-header" data-section="afternoon" data-group="afternoon" role="button" tabindex="0" aria-expanded="false">
               <span>Afternoon</span>
               <div class="section-indicators" aria-hidden="true">
@@ -135,7 +140,7 @@
             </div>
           </div>
 
-          <div class="section-block">
+          <div class="section-block" id="section-night" data-section="night">
             <div class="section-header" data-section="night" data-group="night" role="button" tabindex="0" aria-expanded="true">
               <span>Night</span>
               <div class="section-indicators" aria-hidden="true">
